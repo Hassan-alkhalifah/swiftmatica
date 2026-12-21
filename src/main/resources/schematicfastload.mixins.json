@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "schematicfastload.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "LitematicaRendererMixin",
+    "SchematicEntityLookupMixin",
+    "WorldRendererSchematicMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
