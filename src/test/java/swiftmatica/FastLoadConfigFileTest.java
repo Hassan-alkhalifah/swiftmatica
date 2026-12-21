@@ -1,4 +1,4 @@
-package schematicfastload;
+package swiftmatica;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -22,7 +22,7 @@ class FastLoadConfigFileTest {
     @Test
     @DisplayName("first start writes a commented file that reads back as the defaults")
     void loadOrCreate_missingFile_createsDefaults() throws IOException {
-        Path file = dir.resolve("config").resolve("schematicfastload.properties");
+        Path file = dir.resolve("config").resolve("swiftmatica.properties");
         assertEquals(FastLoadConfig.DEFAULTS, FastLoadConfigFile.loadOrCreate(file, LOG));
         String text = Files.readString(file);
         for (Object key : FastLoadConfig.DEFAULTS.toProperties().keySet()) {

@@ -1,4 +1,4 @@
-package schematicfastload;
+package swiftmatica;
 
 import java.io.IOException;
 import java.io.Reader;
@@ -9,14 +9,14 @@ import java.nio.file.Path;
 import java.util.Properties;
 import org.slf4j.Logger;
 
-/** Reads config/schematicfastload.properties, creating it with defaults and comments the first time. */
+/** Reads config/swiftmatica.properties, creating it with defaults and comments the first time. */
 final class FastLoadConfigFile {
 
     private static final String HEADER = String.join(System.lineSeparator(),
-            "Schematic Fast Load settings. Restart the game after editing.",
+            "Swiftmatica settings. Restart the game after editing.",
             "upgradeOldSchematics: rewrite old-version .litematic files once, in the background, so loading them",
             "  later skips Minecraft's slow data fixer (the multi-second freeze). true/false",
-            "keepBackups: copy each original into config/schematicfastload/backups before upgrading it. true/false",
+            "keepBackups: copy each original into config/swiftmatica/backups before upgrading it. true/false",
             "scanIntervalSeconds: how often to look for new or changed schematic files. 1-3600",
             "renderBudgetMs: most time per frame Litematica may spend building schematic meshes. 1-50,",
             "  or 0 to leave Litematica's own renderThreadNoTimeout setting in charge.",

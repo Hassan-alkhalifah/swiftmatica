@@ -1,4 +1,4 @@
-package schematicfastload;
+package swiftmatica;
 
 import fi.dy.masa.malilib.util.data.tag.CompoundData;
 import java.util.Optional;

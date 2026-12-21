@@ -1,4 +1,4 @@
-package schematicfastload;
+package swiftmatica;
 
 import java.nio.file.Path;
 import java.util.function.Predicate;

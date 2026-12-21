@@ -1,4 +1,4 @@
-package schematicfastload;
+package swiftmatica;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 class BackupPathsTest {
 
     private static final Path BASE = Path.of("C:/game/schematics");
-    private static final Path BACKUPS = Path.of("C:/game/config/schematicfastload/backups");
+    private static final Path BACKUPS = Path.of("C:/game/config/swiftmatica/backups");
 
     @Test
     @DisplayName("a free name mirrors the file's place under the schematics folder")

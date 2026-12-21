@@ -1,4 +1,4 @@
-"""Build Schematic Fast Load without Gradle: compile, run the JUnit tests, package the mod jar.
+"""Build Swiftmatica without Gradle: compile, run the JUnit tests, package the mod jar.
 
 Minecraft 26.x ships unobfuscated, so the mod compiles straight against the installed game, Litematica
 and MaLiLib jars. Usage:  python build.py            (build + test)
@@ -171,8 +171,9 @@ def main() -> None:
     jar = package()
     print(f"Built {jar}")
     if "--install" in sys.argv:
-        for old in MODS_DIR.glob("schematicfastload-*.jar"):
-            old.unlink()
+        for pattern in ("swiftmatica-*.jar", "schematicfastload-*.jar"):  # 1.0 had the second name
+            for old in MODS_DIR.glob(pattern):
+                old.unlink()
         shutil.copy2(jar, MODS_DIR / jar.name)
         print(f"Installed into {MODS_DIR}")
 

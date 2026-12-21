@@ -1,4 +1,4 @@
-package schematicfastload.mixin;
+package swiftmatica.mixin;
 
 import fi.dy.masa.litematica.render.LitematicaRenderer;
 import org.spongepowered.asm.mixin.Mixin;
@@ -6,7 +6,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import schematicfastload.SchematicFastLoad;
+import swiftmatica.Swiftmatica;
 
 /**
  * Litematica builds schematic chunk meshes on the render thread until this deadline. With its default
@@ -19,8 +19,8 @@ abstract class LitematicaRendererMixin {
     private long finishTimeNano;
 
     @Inject(method = "calculateFinishTime", at = @At("TAIL"))
-    private void schematicfastload$limitMeshBuildTime(CallbackInfo ci) {
-        long budget = SchematicFastLoad.config().renderBudgetNanos();
+    private void swiftmatica$limitMeshBuildTime(CallbackInfo ci) {
+        long budget = Swiftmatica.config().renderBudgetNanos();
         if (budget > 0) {
             this.finishTimeNano = System.nanoTime() + budget;
         }

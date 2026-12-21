@@ -1,4 +1,4 @@
-package schematicfastload;
+package swiftmatica;
 
 import java.util.HashMap;
 import java.util.Map;

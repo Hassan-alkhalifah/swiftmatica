@@ -1,4 +1,4 @@
-package schematicfastload;
+package swiftmatica;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 

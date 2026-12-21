@@ -1,7 +1,7 @@
 {
   "required": true,
   "minVersion": "0.8",
-  "package": "schematicfastload.mixin",
+  "package": "swiftmatica.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
     "LitematicaRendererMixin",

@@ -1,4 +1,4 @@
-package schematicfastload.mixin;
+package swiftmatica.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -20,8 +20,8 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import schematicfastload.SchematicFastLoad;
-import schematicfastload.SectionCuller;
+import swiftmatica.Swiftmatica;
+import swiftmatica.SectionCuller;
 
 /**
  * Every frame Litematica prepares each chest, sign, banner and item frame of the schematic. This skips containers in
@@ -32,31 +32,31 @@ import schematicfastload.SectionCuller;
 abstract class WorldRendererSchematicMixin {
 
     @Unique
-    private final List<Object> schematicfastload$prepared = new ArrayList<>();
+    private final List<Object> swiftmatica$prepared = new ArrayList<>();
     @Unique
-    private CopyOnWriteArrayList<Object> schematicfastload$target;
+    private CopyOnWriteArrayList<Object> swiftmatica$target;
     @Unique
-    private SectionCuller schematicfastload$culler;
+    private SectionCuller swiftmatica$culler;
 
     @Inject(method = "prepareBlockEntities", at = @At("HEAD"))
-    private void schematicfastload$startBlockEntities(Camera camera, Frustum frustum, LevelRenderState states,
+    private void swiftmatica$startBlockEntities(Camera camera, Frustum frustum, LevelRenderState states,
             PoseStack matrices, float tickProgress, ProfilerFiller profiler, CallbackInfo ci) {
-        schematicfastload$prepared.clear();
-        schematicfastload$culler = SchematicFastLoad.config().optimizeDrawing()
+        swiftmatica$prepared.clear();
+        swiftmatica$culler = Swiftmatica.config().optimizeDrawing()
                 ? new SectionCuller((minX, minY, minZ, maxX, maxY, maxZ) ->
                         frustum.isVisible(new AABB(minX, minY, minZ, maxX, maxY, maxZ)))
                 : null;
     }
 
     @Inject(method = "prepareEntities", at = @At("HEAD"))
-    private void schematicfastload$startEntities(CallbackInfo ci) {
-        schematicfastload$prepared.clear();
+    private void swiftmatica$startEntities(CallbackInfo ci) {
+        swiftmatica$prepared.clear();
     }
 
     @ModifyExpressionValue(method = "prepareBlockEntities", at = @At(value = "INVOKE",
             target = "Lfi/dy/masa/litematica/render/schematic/ChunkMeshDataSchematic;getBlockEntities()Ljava/util/concurrent/CopyOnWriteArrayList;"))
-    private CopyOnWriteArrayList<BlockEntity> schematicfastload$onlyOnScreen(CopyOnWriteArrayList<BlockEntity> all) {
-        SectionCuller culler = schematicfastload$culler;
+    private CopyOnWriteArrayList<BlockEntity> swiftmatica$onlyOnScreen(CopyOnWriteArrayList<BlockEntity> all) {
+        SectionCuller culler = swiftmatica$culler;
         if (culler == null || all.isEmpty()) {
             return all;
         }
@@ -73,21 +73,21 @@ abstract class WorldRendererSchematicMixin {
     /** Litematica also adds null for every container the game rejects; its draw loop skips those, so they are dropped. */
     @WrapOperation(method = {"prepareBlockEntities", "prepareEntities"}, at = @At(value = "INVOKE",
             target = "Ljava/util/concurrent/CopyOnWriteArrayList;add(Ljava/lang/Object;)Z"))
-    private boolean schematicfastload$collect(CopyOnWriteArrayList<Object> target, Object state, Operation<Boolean> original) {
-        if (!SchematicFastLoad.config().optimizeDrawing()) {
+    private boolean swiftmatica$collect(CopyOnWriteArrayList<Object> target, Object state, Operation<Boolean> original) {
+        if (!Swiftmatica.config().optimizeDrawing()) {
             return original.call(target, state);
         }
-        schematicfastload$target = target;
-        return state != null && schematicfastload$prepared.add(state);
+        swiftmatica$target = target;
+        return state != null && swiftmatica$prepared.add(state);
     }
 
     @Inject(method = {"prepareBlockEntities", "prepareEntities"}, at = @At("RETURN"))
-    private void schematicfastload$publish(CallbackInfo ci) {
-        if (!schematicfastload$prepared.isEmpty()) {
-            schematicfastload$target.addAll(schematicfastload$prepared);
-            schematicfastload$prepared.clear();
+    private void swiftmatica$publish(CallbackInfo ci) {
+        if (!swiftmatica$prepared.isEmpty()) {
+            swiftmatica$target.addAll(swiftmatica$prepared);
+            swiftmatica$prepared.clear();
         }
-        schematicfastload$target = null;
-        schematicfastload$culler = null;
+        swiftmatica$target = null;
+        swiftmatica$culler = null;
     }
 }

@@ -1,4 +1,4 @@
-package schematicfastload;
+package swiftmatica;
 
 import java.nio.file.Path;
 import net.fabricmc.api.ClientModInitializer;
@@ -7,10 +7,10 @@ import net.fabricmc.loader.api.FabricLoader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-public final class SchematicFastLoad implements ClientModInitializer {
+public final class Swiftmatica implements ClientModInitializer {
 
-    public static final String MOD_ID = "schematicfastload";
-    static final Logger LOGGER = LoggerFactory.getLogger("SchematicFastLoad");
+    public static final String MOD_ID = "swiftmatica";
+    static final Logger LOGGER = LoggerFactory.getLogger("Swiftmatica");
 
     private static volatile FastLoadConfig config = FastLoadConfig.DEFAULTS;
     private static SchematicUpgrader upgrader;
@@ -38,7 +38,7 @@ public final class SchematicFastLoad implements ClientModInitializer {
             return;
         }
         upgrader = new SchematicUpgrader(config, stateDir, LOGGER);
-        upgraderThread = new Thread(upgrader, "SchematicFastLoad-Upgrader");
+        upgraderThread = new Thread(upgrader, "Swiftmatica-Upgrader");
         upgraderThread.setDaemon(true);
         upgraderThread.setPriority(Thread.MIN_PRIORITY);
         upgraderThread.start();

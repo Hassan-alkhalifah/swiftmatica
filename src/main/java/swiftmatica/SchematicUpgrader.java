@@ -1,4 +1,4 @@
-package schematicfastload;
+package swiftmatica;
 
 import fi.dy.masa.litematica.config.Configs;
 import fi.dy.masa.litematica.data.DataManager;

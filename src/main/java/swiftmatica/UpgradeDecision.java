@@ -1,4 +1,4 @@
-package schematicfastload;
+package swiftmatica;
 
 /** Whether a .litematic file should be rewritten in the current game's data version. */
 public enum UpgradeDecision {

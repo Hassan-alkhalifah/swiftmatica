@@ -1,4 +1,4 @@
-package schematicfastload.mixin;
+package swiftmatica.mixin;
 
 import fi.dy.masa.litematica.world.SchematicEntityLookup;
 import java.util.ArrayList;
@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import schematicfastload.SchematicFastLoad;
+import swiftmatica.Swiftmatica;
 
 /**
  * Litematica finds a chunk's entities by checking every entity of the schematic, for every visible chunk, every frame.
@@ -32,8 +32,8 @@ abstract class SchematicEntityLookupMixin<T extends EntityAccess> {
     public abstract T get(UUID uuid);
 
     @Inject(method = "getAllByChunk", at = @At("HEAD"), cancellable = true)
-    private void schematicfastload$lookUpDirectly(ChunkPos pos, CallbackInfoReturnable<Iterable<T>> cir) {
-        if (!SchematicFastLoad.config().optimizeDrawing()) {
+    private void swiftmatica$lookUpDirectly(ChunkPos pos, CallbackInfoReturnable<Iterable<T>> cir) {
+        if (!Swiftmatica.config().optimizeDrawing()) {
             return;
         }
         CopyOnWriteArrayList<UUID> ids = chunkMap.get(pos.pack());
