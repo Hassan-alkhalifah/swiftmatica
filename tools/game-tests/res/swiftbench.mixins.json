@@ -1,0 +1,1 @@
+{"required":true,"minVersion":"0.8","package":"swiftbench.mixin","compatibilityLevel":"JAVA_25","client":["MinecraftMixin", "ViewDistanceMixin", "BreakMixin","WorldRendererTimerMixin"],"injectors":{"defaultRequire":1}}

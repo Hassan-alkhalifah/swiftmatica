@@ -35,12 +35,14 @@ JUNIT_VERSION = "6.1.3"
 JUNIT_SHA256 = "e62b96ac475dbcde8599ea905d088f65d90778f86e259b856a49fa5c4ea256ec"
 JUNIT_JAR = ROOT / "tools" / f"junit-platform-console-standalone-{JUNIT_VERSION}.jar"
 JUNIT_URL = f"https://repo1.maven.org/maven2/org/junit/platform/junit-platform-console-standalone/{JUNIT_VERSION}/{JUNIT_JAR.name}"
-FABRIC_API_MODULES = ("fabric-lifecycle-events-v1-", "fabric-api-base-")
+FABRIC_API_MODULES = ("fabric-lifecycle-events-v1-", "fabric-api-base-", "fabric-rendering-v1-", "fabric-renderer-api-v1-")
+OFFSET_SHADERS = ("entity", "item")
 
 BUILD = ROOT / "build"
 CLASSES = BUILD / "classes"
 TEST_CLASSES = BUILD / "test-classes"
 DEPS = BUILD / "deps"
+GENERATED = BUILD / "generated"
 
 
 def fail(message: str) -> NoReturn:
@@ -130,9 +132,9 @@ def compile_classpath() -> list[Path]:
 
 
 def run(cmd: list[object]) -> None:
-    result = subprocess.run([str(c) for c in cmd])
+    result = subprocess.run([str(c) for c in cmd], check=False)
     if result.returncode != 0:
-        fail(f"{Path(cmd[0]).name} exited with {result.returncode}")
+        fail(f"{Path(str(cmd[0])).name} exited with {result.returncode}")
 
 
 def javac(sources_dir: Path, out_dir: Path, classpath: list[Path]) -> None:
@@ -146,16 +148,36 @@ def javac(sources_dir: Path, out_dir: Path, classpath: list[Path]) -> None:
          "-proc:none", "-cp", os.pathsep.join(map(str, classpath)), "-d", out_dir, f"@{argfile}"])
 
 
+def generate_shaders() -> None:
+    """Copies the game's model shaders with ModelOffset added to the position, so one kept mesh can be drawn anywhere."""
+    out = GENERATED / "assets" / "swiftmatica" / "shaders" / "core"
+    out.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(INSTALL / "versions" / GAME_VERSION / f"{GAME_VERSION}.jar") as game:
+        for name in OFFSET_SHADERS:
+            source = game.read(f"assets/minecraft/shaders/core/{name}.vsh").decode("utf-8").replace("\r\n", "\n")
+            for old, new in (
+                ("void main() {\n", "void main() {\n    vec3 offsetPosition = Position + ModelOffset;\n"),
+                ("vec4(Position, 1.0)", "vec4(offsetPosition, 1.0)"),
+                ("fog_spherical_distance(Position)", "fog_spherical_distance(offsetPosition)"),
+                ("fog_cylindrical_distance(Position)", "fog_cylindrical_distance(offsetPosition)"),
+            ):
+                if source.count(old) != 1:
+                    fail(f"{name}.vsh changed in this game version: expected exactly one {old!r}")
+                source = source.replace(old, new)
+            (out / f"{name}.vsh").write_text(source, encoding="utf-8", newline="\n")
+
+
 def package() -> Path:
     fabric_mod = json.loads((ROOT / "src" / "main" / "resources" / "fabric.mod.json").read_text(encoding="utf-8"))
     jar = BUILD / "libs" / f"{fabric_mod['id']}-{fabric_mod['version']}+mc{GAME_VERSION}.jar"
     jar.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(jar, "w", zipfile.ZIP_DEFLATED) as z:
-        for base in (CLASSES, ROOT / "src" / "main" / "resources"):
+        for base in (CLASSES, GENERATED, ROOT / "src" / "main" / "resources"):
             for f in sorted(base.rglob("*")):
                 if f.is_file():
                     z.write(f, f.relative_to(base).as_posix())
-        z.write(ROOT / "LICENSE", "LICENSE")
+        for name in ("LICENSE", "LICENSE-LGPL-3.0", "LICENSE-GPL-3.0"):
+            z.write(ROOT / name, name)
     return jar
 
 
@@ -163,10 +185,11 @@ def main() -> None:
     check_setup()
     fetch_junit()
     classpath = compile_classpath()
+    generate_shaders()
     javac(ROOT / "src" / "main" / "java", CLASSES, classpath)
     javac(ROOT / "src" / "test" / "java", TEST_CLASSES, classpath + [CLASSES, JUNIT_JAR])
     run([JAVA_HOME / "bin" / "java", "-jar", JUNIT_JAR, "execute", "--disable-banner", "--details=summary",
-         "--fail-if-no-tests", "--class-path", os.pathsep.join(map(str, classpath + [CLASSES, TEST_CLASSES])),
+         "--fail-if-no-tests", "--class-path", os.pathsep.join(map(str, classpath + [CLASSES, GENERATED, TEST_CLASSES])),
          "--scan-class-path", TEST_CLASSES])
     jar = package()
     print(f"Built {jar}")

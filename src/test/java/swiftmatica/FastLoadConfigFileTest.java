@@ -36,9 +36,9 @@ class FastLoadConfigFileTest {
     @DisplayName("the player's values are used and their file is left alone")
     void loadOrCreate_existingFile_isReadNotRewritten() throws IOException {
         Path file = dir.resolve("settings.properties");
-        String mine = "renderBudgetMs=8\noptimizeDrawing=false\n";
+        String mine = "renderBudgetMs=8\noptimizeDrawing=false\nkeepModels=false\nbackgroundMeshing=false\n";
         Files.writeString(file, mine);
-        assertEquals(new FastLoadConfig(true, true, 5, 8, false), FastLoadConfigFile.loadOrCreate(file, LOG));
+        assertEquals(new FastLoadConfig(true, true, 5, 8, false, false, false), FastLoadConfigFile.loadOrCreate(file, LOG));
         assertEquals(mine, Files.readString(file));
     }
 
