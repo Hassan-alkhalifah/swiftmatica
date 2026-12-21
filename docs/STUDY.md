@@ -40,7 +40,7 @@ Every run used a new game folder and the same spot in the same world. Only one g
 | Preparing chests, per frame | 5.83 ms | 2.29 to 2.45 ms | 0.04 ms |
 | Preparing item frames, per frame | 3.34 ms | 2.34 to 2.35 ms | 0.33 to 0.40 ms |
 
-The charts show the middle value of the runs. All numbers per run are in [`data/speed.csv`](data/speed.csv) and
+The storage rows cover the last 6 seconds of the scene. The charts show the middle value of the runs. All numbers per run are in [`data/speed.csv`](data/speed.csv) and
 [`data/per-second.csv`](data/per-second.csv).
 
 ## The differences
@@ -80,7 +80,7 @@ in the test before the fix, none after it.
 
 - **One PC, one build, one view.** Builds with few chests and item frames gain less.
 - **Small window.** At 854 × 480 the graphics card has little to do. In full screen the FPS will be lower and the gain can be smaller.
-- **Few runs.** Litematica alone was measured once, with the original file, the evening before the other runs. The runs of 1.0 and
+- **Few runs.** Litematica alone was measured once, with the original file, about an hour before the other runs. The runs of 1.0 and
   2.0 used the file that the mod had already converted.
 - **Single player only.** It has not been tested on a multiplayer server.
 - **Shader packs were off.** With one on, Litematica 0.29.2 draws solid schematic blocks as torn black shapes, with or without this mod.
