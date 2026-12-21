@@ -5,7 +5,7 @@ It is an add-on: you still need Litematica, and the server does not need anythin
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/speed-dark.svg">
-  <img alt="Facing the storage: Litematica alone 52 FPS, version 1.0 72 FPS, version 2.0 229 FPS. Longest frame: 2,979 ms, 150 ms and 90 ms." src="docs/images/speed-light.svg">
+  <img alt="Facing the storage: Litematica alone 52 FPS, version 1.0 72 FPS, version 2.0 231 FPS. Longest frame: 2,979 ms, 150 ms and 86 ms." src="docs/images/speed-light.svg">
 </picture>
 
 Measured with one storage build (387,232 blocks, 4,482 chests, 746 item frames) on one PC in a small window. The
