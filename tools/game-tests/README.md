@@ -25,5 +25,8 @@ MAIN_MENU=1 python tools/game-tests/run_game.py menu 4            # does the upg
 | `VideoFlight` | `video` | Nothing: the same camera flight in every run, for recording a video |
 | `Changes` | `changes` | The same picture after layers, moving, rotating, mirroring, placing and removing blocks |
 
+`MODS_DIR=<folder>` picks another mods folder, for example one with an older Litematica. `build_tests.py` compiles against the
+Litematica in that folder, so run it again with the same setting.
+
 Run speed tests one at a time and with no other game open. `SHADER=<zip>` turns on a shader pack. A run that does not finish leaves
 its exit code or a thread dump in `build/game-tests`.

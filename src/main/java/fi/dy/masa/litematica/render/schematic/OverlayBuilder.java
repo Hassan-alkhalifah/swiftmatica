@@ -112,12 +112,13 @@ final class OverlayBuilder {
     }
 
     private void outlines(BlockPos pos, BlockState state, Color4f color, boolean model) {
-        BufferBuilder buffer = output.overlay(OverlayRenderType.FAKE_OUTLINE);
+        OutlineStyle style = OutlineStyle.INSTALLED;
+        BufferBuilder buffer = output.overlay(style.type());
         if (options.reduced() && !model) {
             for (var axis : PositionUtils.AXES_ALL) {
                 for (int corner = 0; corner < 4; corner++) {
                     if (ownsEdge(pos, PositionUtils.getEdgeNeighborOffsets(axis, corner))) {
-                        RenderUtils.drawBlockBoxEdgeBatchedFakeLines(relative, axis, corner, color, options.width(), buffer);
+                        style.edge(relative, axis, corner, color, options.width(), buffer);
                     }
                 }
             }
@@ -127,13 +128,12 @@ final class OverlayBuilder {
         if (model && (!options.reduced() || !state.canOcclude()) && hasParts(state)) {
             for (var part : parts) {
                 for (var side : FACES) {
-                    RenderUtils.renderDebugModelQuadFakeOutlines(relative, buffer, opaque, options.width(), part.getQuads(side));
+                    style.quads(relative, part.getQuads(side), opaque, options.width(), buffer);
                 }
-                RenderUtils.renderDebugModelQuadFakeOutlines(relative, buffer, opaque, options.width(), part.getQuads(null));
+                style.quads(relative, part.getQuads(null), opaque, options.width(), buffer);
             }
         } else {
-            fi.dy.masa.malilib.render.RenderUtils.drawBlockBoundingBoxOutlinesBatchedFakeLines(
-                    relative, opaque, 0, options.width(), buffer);
+            style.box(relative, opaque, options.width(), buffer);
         }
     }
 

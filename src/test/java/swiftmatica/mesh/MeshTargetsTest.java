@@ -153,4 +153,24 @@ class MeshTargetsTest {
         calls(prepare, 1, LITE + "world/ChunkSchematic", "isEmpty", "()Z");
         calls(prepare, 1, SCHEMATIC + "ChunkRenderDataSchematic", "getTimeBuilt", "()J");
     }
+
+    /** Litematica 0.29.1 uses plain lists here, 0.29.2 uses CopyOnWriteArrayList; the mixin has a hook for each. */
+    @Test
+    void containerAndEntityLists() throws IOException {
+        var world = read(SCHEMATIC + "WorldRendererSchematic");
+        String list = installedListType();
+        for (var hook : java.util.Map.of("prepareBlockEntities", 2, "prepareEntities", 3).entrySet()) {
+            var method = world.methods().stream().filter(m -> m.methodName().equalsString(hook.getKey())).findFirst().orElseThrow();
+            calls(method, hook.getValue(), list, "add", "(Ljava/lang/Object;)Z");
+        }
+        var prepare = world.methods().stream().filter(m -> m.methodName().equalsString("prepareBlockEntities")).findFirst().orElseThrow();
+        calls(prepare, 1, SCHEMATIC + "ChunkMeshDataSchematic", "getBlockEntities", "()L" + list + ";");
+    }
+
+    private static String installedListType() throws IOException {
+        String newer = "java/util/concurrent/CopyOnWriteArrayList";
+        boolean found = read(SCHEMATIC + "ChunkMeshDataSchematic").methods().stream()
+                .anyMatch(m -> m.methodName().equalsString("getBlockEntities") && m.methodType().equalsString("()L" + newer + ";"));
+        return found ? newer : "java/util/List";
+    }
 }

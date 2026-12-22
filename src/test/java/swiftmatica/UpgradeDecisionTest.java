@@ -29,7 +29,22 @@ class UpgradeDecisionTest {
     })
     @DisplayName("decide")
     void decide(int version, int dataVersion, UpgradeDecision expected) {
-        assertEquals(expected, UpgradeDecision.decide(version, dataVersion, GAME, FORMAT));
+        assertEquals(expected, UpgradeDecision.decide(version, dataVersion, GAME, FORMAT, false));
+    }
+
+    @ParameterizedTest(name = "data version {0} -> {1}")
+    @CsvSource({
+        "3441, NEEDS_NEWER_LITEMATICA",   // before 1.20 the blocks need corrections that the older Litematica gets wrong
+        "2566, NEEDS_NEWER_LITEMATICA",
+        "3442, UPGRADE",
+        "4903, UPGRADE",
+        "5023, ALREADY_CURRENT",
+        "5100, NEWER_THAN_GAME",
+        "0, UNSUPPORTED",
+    })
+    @DisplayName("a Litematica that ignores the file's version only gets files from 1.20 on")
+    void decide_oldFixers(int dataVersion, UpgradeDecision expected) {
+        assertEquals(expected, UpgradeDecision.decide(FORMAT, dataVersion, GAME, FORMAT, true));
     }
 
     @Test

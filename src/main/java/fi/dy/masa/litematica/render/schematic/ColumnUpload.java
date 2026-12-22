@@ -7,12 +7,9 @@ import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import fi.dy.masa.litematica.world.ChunkSchematic;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Objects;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.world.level.block.EntityBlock;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.Vec3;
 
@@ -62,7 +59,6 @@ final class ColumnUpload implements AutoCloseable {
     private void resolveEntities(ChunkSchematic chunk, ChunkMeshDataSchematic cache) {
         if (mesh.entities.isEmpty()) return;
         var dispatcher = renderer.worldRenderer.getBlockEntityRenderer();
-        List<BlockEntity> normal = new ArrayList<>(), global = new ArrayList<>();
         for (var pos : mesh.entities) {
             var entity = chunk.getBlockEntity(pos, LevelChunk.EntityCreationType.CHECK);
             if (entity == null) {
@@ -74,10 +70,10 @@ final class ColumnUpload implements AutoCloseable {
             }
             if (entity == null) continue;
             var handler = dispatcher.getRenderer(entity);
-            if (handler != null) (handler.shouldRenderOffScreen() ? global : normal).add(entity);
+            if (handler == null) continue;
+            if (handler.shouldRenderOffScreen()) cache.addNoCullBlockEntity(entity);
+            else cache.addBlockEntity(entity);
         }
-        cache.getBlockEntities().addAll(normal);
-        cache.getNoCullBlockEntities().addAll(global);
     }
 
     // Same buffer usages as ChunkRenderGpuUploader's new-buffer path, with rollback between VBO and IBO creation.

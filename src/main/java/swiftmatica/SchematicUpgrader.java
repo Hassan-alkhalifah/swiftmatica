@@ -161,7 +161,12 @@ final class SchematicUpgrader implements Runnable {
         int version = original.getIntOrDefault(SchematicIntegrity.TAG_VERSION, -1);
         int dataVersion = original.getIntOrDefault(SchematicIntegrity.TAG_DATA_VERSION, -1);
         int gameVersion = LitematicaSchematic.MINECRAFT_DATA_VERSION;
-        UpgradeDecision decision = UpgradeDecision.decide(version, dataVersion, gameVersion, SCHEMATIC_FORMAT_VERSION);
+        UpgradeDecision decision = UpgradeDecision.decide(version, dataVersion, gameVersion, SCHEMATIC_FORMAT_VERSION,
+                LitematicaFixers.IGNORE_FILE_VERSION);
+        if (decision == UpgradeDecision.NEEDS_NEWER_LITEMATICA) {
+            log.warn("Not upgrading {}: it is from before Minecraft 1.20, and this Litematica makes mistakes with such files. "
+                    + "Litematica 0.29.2 or newer can upgrade it", base.relativize(file));
+        }
         if (decision != UpgradeDecision.UPGRADE) {
             return Outcome.DONE;
         }

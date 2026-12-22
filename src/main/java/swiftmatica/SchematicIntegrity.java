@@ -21,6 +21,8 @@ public final class SchematicIntegrity {
     static final String TAG_VERSION = "Version";
     private static final String TAG_BLOCK_NAME = "Name";
     private static final String AIR = "minecraft:air";
+    private static final String TAG_ID = "id";
+    private static final String BED = "minecraft:bed";
 
     private SchematicIntegrity() {
     }
@@ -77,13 +79,24 @@ public final class SchematicIntegrity {
         }
         // Litematica drops block entities the fixer empties out; any loss means we keep the original file.
         for (String listTag : new String[] {TAG_TILE_ENTITIES, TAG_ENTITIES}) {
-            int oldCount = before.getList(listTag).size();
-            int newCount = after.getList(listTag).size();
+            int oldCount = countWithoutBeds(before.getList(listTag));
+            int newCount = countWithoutBeds(after.getList(listTag));
             if (oldCount != newCount) {
                 return Optional.of("region '" + name + "' " + listTag + " count " + oldCount + " -> " + newCount);
             }
         }
         return Optional.empty();
+    }
+
+    /** Minecraft 26.2 and newer store nothing for beds, so Litematica 0.29.2 drops their entries, which only held the position. */
+    private static int countWithoutBeds(ListData list) {
+        int count = 0;
+        for (int i = 0; i < list.size(); i++) {
+            if (!BED.equals(list.getCompoundAt(i).getStringOrDefault(TAG_ID, ""))) {
+                count++;
+            }
+        }
+        return count;
     }
 
     private static int airEntries(ListData palette) {

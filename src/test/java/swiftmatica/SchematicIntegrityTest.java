@@ -107,6 +107,29 @@ class SchematicIntegrityTest {
         assertTrue(check(schematic(4903, region(64, 1, 1, 204)), schematic(GAME, region(64, 1, 1, 203))).orElseThrow().contains("changed size"));
     }
 
+    private static CompoundData withContainers(int dataVersion, String... ids) {
+        ListData list = new ListData();
+        for (String id : ids) {
+            list.add(new CompoundData().putString("id", id));
+        }
+        return schematic(dataVersion, region(64, 0, 0, 4).put("TileEntities", list));
+    }
+
+    @Test
+    @DisplayName("Minecraft 26.3 stores nothing for beds any more, so losing their entries is fine")
+    void problem_bedsDropped_isEmpty() {
+        CompoundData before = withContainers(4903, "minecraft:bed", "minecraft:chest", "minecraft:bed");
+        assertEquals(Optional.empty(), check(before, withContainers(GAME, "minecraft:chest")));
+        assertEquals(Optional.empty(), check(before, withContainers(GAME, "minecraft:bed", "minecraft:chest", "minecraft:bed")));
+    }
+
+    @Test
+    @DisplayName("a lost chest is still refused when beds were dropped too")
+    void problem_bedsAndChestLost() {
+        CompoundData before = withContainers(4903, "minecraft:bed", "minecraft:chest", "minecraft:chest");
+        assertTrue(check(before, withContainers(GAME, "minecraft:chest")).orElseThrow().contains("TileEntities count 2 -> 1"));
+    }
+
     private static CompoundData withPalette(int dataVersion, String... blocks) {
         ListData palette = new ListData();
         for (String block : blocks) {

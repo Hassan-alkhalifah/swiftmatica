@@ -28,8 +28,8 @@ the picture checks and the limits.
 
    | Minecraft | File | Litematica | MaLiLib |
    |---|---|---|---|
-   | 26.4.1 (26.4 is allowed, but not tested) | `swiftmatica-2.1.0+mc26.4.1.jar` | 0.30.2 or a newer 0.30 | 0.31.1 or a newer 0.31 |
-   | 26.3 | `swiftmatica-2.1.0+mc26.3.jar` | 0.29.2 or a newer 0.29 | 0.30.3 or a newer 0.30 |
+   | 26.4.1 (26.4 is allowed, but not tested) | `swiftmatica-2.1.1+mc26.4.1.jar` | 0.30.2 or a newer 0.30 | 0.31.1 or a newer 0.31 |
+   | 26.3 | `swiftmatica-2.1.1+mc26.3.jar` | 0.29.1 or a newer 0.29 | 0.30.2 or a newer 0.30 |
 
 2. Download it from [Releases](https://github.com/Hassan-alkhalifah/swiftmatica/releases) and put it into your `mods` folder.
 3. If your builds come from an older game version, wait about 15 seconds on the title screen after the first start.
@@ -47,6 +47,8 @@ changes parts of Litematica that can be different there.
 - **Builds with blocks from a mod you do not have** are not converted. They load as slowly as before, but nothing is lost.
 - **Builds from before Minecraft 1.16** are converted once you are in a world, because Litematica needs a world to correct their walls
   and redstone.
+- **Builds from before Minecraft 1.20** are not converted with Litematica 0.29.1, because it changes some of their blocks wrongly. Use
+  0.29.2 for them.
 - **Multiplayer:** only tried for about two minutes on one server so far. If something looks wrong, please open an issue.
 
 ## Settings
@@ -75,6 +77,8 @@ This compiles the mod, runs the unit tests and writes the jar to `build/libs`.
 
 ## Versions
 
+- **2.1.1** Works with Litematica 0.29.1 and MaLiLib 0.30.2 too, the versions for 26.3 on CurseForge. Builds with a bed from
+  Minecraft 26.1 or older are now converted; before, the bed stopped it and they froze the game at every load.
 - **2.1.0** Minecraft 26.4.1, and three fixes for the conversion of old builds:
   - An old build with blocks from a missing mod lost those blocks when it was converted; only the backup still had them. Such builds
     are now left as they are. If you used 1.0.0 or 2.0.0 with such a build, copy it back from `config/swiftmatica/backups`

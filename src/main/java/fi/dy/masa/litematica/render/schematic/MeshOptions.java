@@ -44,7 +44,6 @@ record MeshOptions(Direction.Axis axis, int min, int max, boolean translucent, b
                 Visuals.ENABLE_SCHEMATIC_OVERLAY_CULLING.getBooleanValue(), Visuals.SCHEMATIC_OVERLAY_ENABLE_SIDES.getBooleanValue(),
                 Visuals.SCHEMATIC_OVERLAY_ENABLE_OUTLINES.getBooleanValue(), Visuals.OVERLAY_REDUCED_INNER_SIDES.getBooleanValue(),
                 Visuals.SCHEMATIC_OVERLAY_MODEL_SIDES.getBooleanValue(), Visuals.SCHEMATIC_OVERLAY_MODEL_OUTLINE.getBooleanValue(),
-                through ? Visuals.SCHEMATIC_OVERLAY_OUTLINE_WIDTH_THROUGH.getFloatValue()
-                        : Visuals.SCHEMATIC_OVERLAY_OUTLINE_WIDTH.getFloatValue(), Map.copyOf(colors));
+                OutlineStyle.INSTALLED.width(through), Map.copyOf(colors));
     }
 }

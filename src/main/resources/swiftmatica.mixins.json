@@ -21,6 +21,7 @@
     "RenderTypeFeatureRendererInvoker",
     "RenderTypeFeatureRendererMixin",
     "SchematicEntityLookupMixin",
+    "UpgraderFixersMixin",
     "UpgraderMessageMixin",
     "UpgraderRegistryMixin",
     "WorldRendererSchematicMixin"

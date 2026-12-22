@@ -28,6 +28,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Group;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import swiftmatica.Swiftmatica;
@@ -38,6 +39,9 @@ import swiftmatica.kept.KeptModels;
  * Every frame Litematica prepares each chest, sign, banner and item frame of the schematic. This takes out the ones that
  * {@link KeptModels} already has, skips containers in sections that are off screen, and collects the results in a plain
  * list: Litematica adds them one by one to a CopyOnWriteArrayList, which copies the whole list each time.
+ *
+ * <p>Litematica 0.29.1 still has plain lists in these places. The hooks that name the list type therefore come in pairs, and each
+ * group makes sure that exactly one of the pair fits.
  */
 @Mixin(value = WorldRendererSchematic.class, remap = false)
 abstract class WorldRendererSchematicMixin {
@@ -45,7 +49,7 @@ abstract class WorldRendererSchematicMixin {
     @Unique
     private final List<Object> swiftmatica$prepared = new ArrayList<>();
     @Unique
-    private CopyOnWriteArrayList<Object> swiftmatica$target;
+    private List<Object> swiftmatica$target;
     @Unique
     private SectionCuller swiftmatica$culler;
     @Unique
@@ -100,10 +104,25 @@ abstract class WorldRendererSchematicMixin {
         return KeptModels.framesLeft(chunk, all, swiftmatica$frustum);
     }
 
+    @Group(name = "containers", min = 1, max = 1)
     @ModifyExpressionValue(method = "prepareBlockEntities", at = @At(value = "INVOKE",
             target = "Lfi/dy/masa/litematica/render/schematic/ChunkMeshDataSchematic;getBlockEntities()Ljava/util/concurrent/CopyOnWriteArrayList;"))
     private CopyOnWriteArrayList<BlockEntity> swiftmatica$onlyNeeded(CopyOnWriteArrayList<BlockEntity> all,
             @Local ChunkPos chunk, @Local ChunkRenderDataSchematic data) {
+        List<BlockEntity> needed = swiftmatica$needed(all, chunk, data);
+        return needed.size() == all.size() ? all : new CopyOnWriteArrayList<>(needed);
+    }
+
+    @Group(name = "containers", min = 1, max = 1)
+    @ModifyExpressionValue(method = "prepareBlockEntities", at = @At(value = "INVOKE",
+            target = "Lfi/dy/masa/litematica/render/schematic/ChunkMeshDataSchematic;getBlockEntities()Ljava/util/List;"))
+    private List<BlockEntity> swiftmatica$onlyNeededPlain(List<BlockEntity> all,
+            @Local ChunkPos chunk, @Local ChunkRenderDataSchematic data) {
+        return swiftmatica$needed(all, chunk, data);
+    }
+
+    @Unique
+    private List<BlockEntity> swiftmatica$needed(List<BlockEntity> all, ChunkPos chunk, ChunkRenderDataSchematic data) {
         SectionCuller culler = swiftmatica$culler;
         List<BlockEntity> left = KeptModels.containersLeft(chunk, all, data.getTimeBuilt(), swiftmatica$frustum);
         List<BlockEntity> onScreen = new ArrayList<>(left.size());
@@ -113,13 +132,26 @@ abstract class WorldRendererSchematicMixin {
                 onScreen.add(blockEntity);
             }
         }
-        return onScreen.size() == all.size() ? all : new CopyOnWriteArrayList<>(onScreen);
+        return onScreen;
     }
 
     /** Litematica also adds null for every container the game rejects; its draw loop skips those, so they are dropped. */
+    @Group(name = "states", min = 5, max = 5)
     @WrapOperation(method = {"prepareBlockEntities", "prepareEntities"}, at = @At(value = "INVOKE",
             target = "Ljava/util/concurrent/CopyOnWriteArrayList;add(Ljava/lang/Object;)Z"))
     private boolean swiftmatica$collect(CopyOnWriteArrayList<Object> target, Object state, Operation<Boolean> original) {
+        return swiftmatica$keep(target, state, original);
+    }
+
+    @Group(name = "states", min = 5, max = 5)
+    @WrapOperation(method = {"prepareBlockEntities", "prepareEntities"}, at = @At(value = "INVOKE",
+            target = "Ljava/util/List;add(Ljava/lang/Object;)Z"))
+    private boolean swiftmatica$collectPlain(List<Object> target, Object state, Operation<Boolean> original) {
+        return swiftmatica$keep(target, state, original);
+    }
+
+    @Unique
+    private boolean swiftmatica$keep(List<Object> target, Object state, Operation<Boolean> original) {
         if (!Swiftmatica.config().optimizeDrawing()) {
             return original.call(target, state);
         }

@@ -4,6 +4,7 @@ Minecraft 26.x ships unobfuscated, so the mod compiles straight against the inst
 and MaLiLib jars. Usage:  python build.py            (build + test)
                           python build.py --install  (also copy the jar into the profile's mods folder)
 Set MINECRAFT_INSTALL, MODS_DIR and JAVA_HOME_25 as environment variables, or in build.local.json (not in git).
+OLDER_MODS_DIR is optional: a folder with the oldest Litematica and MaLiLib that the mod supports. The tests then run with those too.
 """
 import hashlib
 import json
@@ -27,6 +28,7 @@ def setting(name: str, default: str | Path = "") -> Path:
 
 INSTALL = setting("MINECRAFT_INSTALL", Path.home() / "curseforge" / "minecraft" / "Install")
 MODS_DIR = setting("MODS_DIR", INSTALL / "mods")
+OLDER_MODS_DIR = os.environ.get("OLDER_MODS_DIR") or LOCAL.get("OLDER_MODS_DIR")
 JAVA_HOME = setting("JAVA_HOME_25", os.environ.get("JAVA_HOME", ""))
 GAME_VERSION = "26.3"
 LOADER_VERSION = "0.20.1"
@@ -84,10 +86,10 @@ def library_jars(version_json: Path) -> list[Path]:
     return jars
 
 
-def mod_jar(prefix: str) -> Path:
-    matches = sorted(p for p in MODS_DIR.glob(prefix + "*.jar"))
+def mod_jar(prefix: str, folder: Path = MODS_DIR) -> Path:
+    matches = sorted(p for p in folder.glob(prefix + "*.jar"))
     if not matches:
-        fail(f"no {prefix}*.jar in {MODS_DIR}")
+        fail(f"no {prefix}*.jar in {folder}")
     return matches[-1]
 
 
@@ -119,11 +121,11 @@ def mixin_extras() -> Path:
     return target
 
 
-def compile_classpath() -> list[Path]:
+def compile_classpath(litematica_folder: Path = MODS_DIR) -> list[Path]:
     jars = [INSTALL / "versions" / GAME_VERSION / f"{GAME_VERSION}.jar"]
     jars += library_jars(INSTALL / "versions" / GAME_VERSION / f"{GAME_VERSION}.json")
     jars += library_jars(INSTALL / "versions" / LOADER_VERSION_ID / f"{LOADER_VERSION_ID}.json")
-    jars += [mod_jar("litematica-fabric-"), mod_jar("malilib-fabric-")]
+    jars += [mod_jar("litematica-fabric-", litematica_folder), mod_jar("malilib-fabric-", litematica_folder)]
     jars += fabric_api_modules() + [mixin_extras()]
     missing = [str(j) for j in jars if not j.exists()]
     if missing:
@@ -181,6 +183,13 @@ def package() -> Path:
     return jar
 
 
+def run_tests(classpath: list[Path]) -> None:
+    print("Testing with", ", ".join(j.name for j in classpath if j.name.startswith(("litematica-", "malilib-"))))
+    run([JAVA_HOME / "bin" / "java", "-jar", JUNIT_JAR, "execute", "--disable-banner", "--details=summary",
+         "--fail-if-no-tests", "--class-path", os.pathsep.join(map(str, classpath + [CLASSES, GENERATED, TEST_CLASSES])),
+         "--scan-class-path", TEST_CLASSES])
+
+
 def main() -> None:
     check_setup()
     fetch_junit()
@@ -188,9 +197,9 @@ def main() -> None:
     generate_shaders()
     javac(ROOT / "src" / "main" / "java", CLASSES, classpath)
     javac(ROOT / "src" / "test" / "java", TEST_CLASSES, classpath + [CLASSES, JUNIT_JAR])
-    run([JAVA_HOME / "bin" / "java", "-jar", JUNIT_JAR, "execute", "--disable-banner", "--details=summary",
-         "--fail-if-no-tests", "--class-path", os.pathsep.join(map(str, classpath + [CLASSES, GENERATED, TEST_CLASSES])),
-         "--scan-class-path", TEST_CLASSES])
+    run_tests(classpath)
+    if OLDER_MODS_DIR:
+        run_tests(compile_classpath(Path(OLDER_MODS_DIR)))
     jar = package()
     print(f"Built {jar}")
     if "--install" in sys.argv:

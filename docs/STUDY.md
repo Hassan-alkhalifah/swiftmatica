@@ -67,6 +67,26 @@ is shown. After 10 seconds with the overlay hidden, 31,406 old orders were waiti
 **In a bigger window.** In the recording for the video (1920 × 1080, the recorder running), the game's own counter showed 34 to 49
 FPS without and 110 to 163 FPS with Swiftmatica inside the hall.
 
+## Litematica 0.29.1 and version 2.1.1
+
+CurseForge has Litematica 0.29.1 and MaLiLib 0.30.2 for Minecraft 26.3. Since 2.1.1 the same file works with those and with 0.29.2. One
+run each on 26.3, on 2026-12-22:
+
+| | Litematica 0.29.1 alone | Version 2.1.1 |
+|---|---|---|
+| FPS facing the storage, about 40 other mods | 71 | 252 |
+| Longest frame after loading, about 40 other mods | 2,999 ms | 67 ms |
+| FPS facing the storage, only the needed mods | 42 | 124 |
+| Longest frame after loading, only the needed mods | 3,069 ms | 71 ms |
+
+**What is different.** 0.29.1 draws the outlines of the overlay as thin lines, 0.29.2 as lines with a width. Swiftmatica draws what the
+installed version expects.
+
+**Old builds.** After the game's own conversion, 0.29.1 corrects walls, redstone, skulls, banners and signs in every old build and gets
+some of them wrong. 0.29.2 only does that for builds from before 1.20. With 0.29.1 Swiftmatica skips this step for builds from 1.20
+or newer and leaves older ones alone. The converted test files have the same content with both versions, apart from the empty entries
+that 0.29.1 keeps for beds. With the step left on, the safety check refused the test files with redstone and walls.
+
 ## Mistakes in the earlier versions, fixed in 2.1
 
 **Lost blocks.** Litematica reads every block it does not know as air. When an old build had blocks from a missing mod, 1.0.0 and 2.0.0
@@ -79,6 +99,10 @@ the title screen, 2.0.0 failed 5 of 5 times; 2.1.0 converted the file at the fir
 the same content as the file converted inside a world.
 
 **One broken file** stopped the conversion of all files after it, and was tried again forever. Now it is given up after three tries.
+
+**Beds, fixed in 2.1.1.** Since Minecraft 26.2 the game stores no extra data for beds, so Litematica 0.29.2 and 0.30.2 drop those
+entries. Up to 2.1.0 the safety check took that for a loss and refused every build with a bed from 26.1 or older. Nothing was damaged,
+but those builds froze the game at every load. The check now ignores beds and still refuses a lost chest.
 
 ## The differences
 
@@ -99,7 +123,7 @@ the main thread only takes a copy of the needed data (0.07 to 4.9 ms per column)
 
 | Check | Result |
 |---|---|
-| Unit tests | 84 of 84 pass in 2.0, 95 of 95 in 2.1 (26.3: 93 of 93) |
+| Unit tests | 84 of 84 pass in 2.0, 95 of 95 in 2.1 (26.3: 93 of 93), 97 of 97 in 2.1.1 (26.3: 105 of 105, with each Litematica version) |
 | Block meshes against Litematica's own, byte for byte, in 24 settings | 17.4 million faces, no wrong buffer |
 | Same picture after placing and removing blocks, 10 views | Identical in every pixel |
 | Same picture after 12 steps (layers, moving, rotating, mirroring, switching off and on, light) | 9 views identical, 2 differ in 33 and 166 of 409,920 pixels, 1 had moved by two pixels because the camera moved. The placing and removing steps were repeated and gave the row above |
@@ -108,6 +132,8 @@ the main thread only takes a copy of the needed data (0.07 to 4.9 ms per column)
 | Version 2.1 on 26.4.1: block meshes against Litematica's own, 24 settings | 17.7 million faces, no wrong buffer |
 | Version 2.1 on 26.4.1: same picture after 12 steps | 11 views identical. In 1 view 731 pixels differ by 1 of 255; two pictures of Litematica alone differ there by 1 too |
 | Version 2.1 on 26.4.1 after reloading textures, and on 26.3 in 5 views | Identical in every pixel |
+| Version 2.1.1 on 26.3 with Litematica 0.29.1: block meshes in 24 settings | 11.6 million faces, no wrong buffer |
+| Version 2.1.1 on 26.3 with Litematica 0.29.1 and with 0.29.2: same picture after 12 steps | 12 of 12 views identical in every pixel with both |
 | Real blocks that change 2 to 20 times per second | The picture follows as fast as before (longest wait 59 to 542 ms, before 47 to 535 ms) |
 
 **Two differences are on purpose.** Schematic chests are visible as far as the blocks around them, where the game hides them after
