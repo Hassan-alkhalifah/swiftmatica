@@ -5,6 +5,7 @@ import java.nio.file.Path;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.Minecraft;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import swiftmatica.kept.KeptModels;
@@ -42,10 +43,8 @@ public final class Swiftmatica implements ClientModInitializer {
         if (!config.upgradeOldSchematics() || upgraderThread != null) {
             return;
         }
-        upgrader = new SchematicUpgrader(config, stateDir, LOGGER);
-        upgraderThread = new Thread(upgrader, "Swiftmatica-Upgrader");
-        upgraderThread.setDaemon(true);
-        upgraderThread.setPriority(Thread.MIN_PRIORITY);
+        upgrader = new SchematicUpgrader(config, stateDir, LOGGER, () -> Minecraft.getInstance().level != null);
+        upgraderThread = new UpgraderThread(upgrader);
         upgraderThread.start();
     }
 

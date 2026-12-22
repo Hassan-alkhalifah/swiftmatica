@@ -107,6 +107,36 @@ class SchematicIntegrityTest {
         assertTrue(check(schematic(4903, region(64, 1, 1, 204)), schematic(GAME, region(64, 1, 1, 203))).orElseThrow().contains("changed size"));
     }
 
+    private static CompoundData withPalette(int dataVersion, String... blocks) {
+        ListData palette = new ListData();
+        for (String block : blocks) {
+            palette.add(new CompoundData().putString("Name", block));
+        }
+        return schematic(dataVersion, region(64, 1, 1, 4).put("BlockStatePalette", palette));
+    }
+
+    @Test
+    @DisplayName("a block of a missing mod would turn into air: refused")
+    void problem_unknownBlockBecomesAir() {
+        CompoundData before = withPalette(4903, "minecraft:air", "missingmod:pipe", "minecraft:stone");
+        CompoundData after = withPalette(GAME, "minecraft:air", "minecraft:air", "minecraft:stone");
+        assertTrue(check(before, after).orElseThrow().contains("turn into air"));
+    }
+
+    @Test
+    @DisplayName("a lost palette entry is refused")
+    void problem_paletteEntryLost() {
+        CompoundData before = withPalette(4903, "minecraft:air", "minecraft:grass", "minecraft:stone");
+        assertTrue(check(before, withPalette(GAME, "minecraft:air", "minecraft:stone")).orElseThrow().contains("palette"));
+    }
+
+    @Test
+    @DisplayName("a block that the game renamed is fine")
+    void problem_renamedBlock_isEmpty() {
+        CompoundData before = withPalette(4903, "minecraft:air", "minecraft:grass", "minecraft:stone");
+        assertEquals(Optional.empty(), check(before, withPalette(GAME, "minecraft:air", "minecraft:short_grass", "minecraft:stone")));
+    }
+
     @Test
     @DisplayName("a missing palette is refused")
     void problem_paletteMissing() {

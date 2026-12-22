@@ -1,0 +1,7 @@
+version,run,shader_pack,load_call_ms,longest_frame_ms,fps_turning,fps_facing_storage,slowest_1_percent_ms,containers_ms_per_frame,entities_ms_per_frame
+Litematica alone,1,none,3760,3797,319,57,23.2,5.31,3.09
+Litematica alone,2,none,3691,3728,321,57,23.1,5.32,2.99
+2.1,1,none,30,65,425,210,6.2,0.04,0.30
+2.1,2,none,26,82,436,205,8.1,0.04,0.34
+Litematica alone,1,Complementary Reimagined r5.9.3,3459,3498,171,37,39.8,5.54,3.00
+2.1,1,Complementary Reimagined r5.9.3,27,64,174,47,34.9,2.19,2.28

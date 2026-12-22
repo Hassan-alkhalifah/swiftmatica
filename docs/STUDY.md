@@ -43,6 +43,43 @@ Every run used a new game folder and the same spot in the same world. Only one g
 The storage rows cover the last 6 seconds of the scene. The charts show the middle value of the runs. All numbers per run are in [`data/speed.csv`](data/speed.csv) and
 [`data/per-second.csv`](data/per-second.csv).
 
+## Minecraft 26.4.1 and version 2.1
+
+The same build and scene with Litematica 0.30.2 and 13 client mods, no resource packs, on 2026-12-22:
+
+| | Litematica alone | Version 2.1 |
+|---|---|---|
+| Runs | 2 | 2 |
+| FPS facing the storage | 57 | 205 to 210 |
+| Slowest 1% of frames there | 23.1 to 23.2 ms | 6.2 to 8.1 ms |
+| FPS while turning | 319 to 321 | 425 to 436 |
+| FPS in the first second | 5 | 64 to 69 |
+| Longest frame after loading | 3,728 to 3,797 ms | 65 to 82 ms |
+| With the shader pack Complementary Reimagined, facing the storage (1 run each) | 37 FPS | 47 FPS |
+
+With a shader pack the kept models are switched off, so the gain is smaller. The mod lists differ, so compare the two columns with each
+other and not with the 26.3 numbers above.
+
+**Hidden overlay.** Litematica 0.30.2 adds the overlay's draw orders to a list in every frame but only empties it while the overlay
+is shown. After 10 seconds with the overlay hidden, 31,406 old orders were waiting, and showing it again took two frames of 220 and
+560 ms. With Swiftmatica 52 were waiting, and the first three frames took 7 to 11 ms (one run each, with both games open).
+
+**In a bigger window.** In the recording for the video (1920 × 1080, the recorder running), the game's own counter showed 34 to 49
+FPS without and 110 to 163 FPS with Swiftmatica inside the hall.
+
+## Mistakes in the earlier versions, fixed in 2.1
+
+**Lost blocks.** Litematica reads every block it does not know as air. When an old build had blocks from a missing mod, 1.0.0 and 2.0.0
+converted it and wrote that air into the file. Only the backup still had the blocks. A code review found this. Tested in 26.4.1 with
+one renamed block type: before the fix it became air, with the fix the file is left as it is.
+
+**Title screen.** 2.0.0 was meant to convert old builds on the title screen, but that failed with the error "Rendersystem called from
+wrong thread" until a world had been joined. The tests had always joined a world first, so they did not show it. In the same test at
+the title screen, 2.0.0 failed 5 of 5 times; 2.1.0 converted the file at the first try on 26.3 and on 26.4.1. On 26.3 the result has
+the same content as the file converted inside a world.
+
+**One broken file** stopped the conversion of all files after it, and was tried again forever. Now it is given up after three tries.
+
 ## The differences
 
 | Work | Litematica alone | Version 1.0 | Version 2.0 |
@@ -62,12 +99,15 @@ the main thread only takes a copy of the needed data (0.07 to 4.9 ms per column)
 
 | Check | Result |
 |---|---|
-| Unit tests | 84 of 84 pass |
+| Unit tests | 84 of 84 pass in 2.0, 95 of 95 in 2.1 (26.3: 93 of 93) |
 | Block meshes against Litematica's own, byte for byte, in 24 settings | 17.4 million faces, no wrong buffer |
 | Same picture after placing and removing blocks, 10 views | Identical in every pixel |
 | Same picture after 12 steps (layers, moving, rotating, mirroring, switching off and on, light) | 9 views identical, 2 differ in 33 and 166 of 409,920 pixels, 1 had moved by two pixels because the camera moved. The placing and removing steps were repeated and gave the row above |
 | The released jar: same picture after changing layers, rotating, placing and removing blocks, 5 views | Identical in every pixel |
 | Same picture after reloading textures | Identical |
+| Version 2.1 on 26.4.1: block meshes against Litematica's own, 24 settings | 17.7 million faces, no wrong buffer |
+| Version 2.1 on 26.4.1: same picture after 12 steps | 11 views identical. In 1 view 731 pixels differ by 1 of 255; two pictures of Litematica alone differ there by 1 too |
+| Version 2.1 on 26.4.1 after reloading textures, and on 26.3 in 5 views | Identical in every pixel |
 | Real blocks that change 2 to 20 times per second | The picture follows as fast as before (longest wait 59 to 542 ms, before 47 to 535 ms) |
 
 **Two differences are on purpose.** Schematic chests are visible as far as the blocks around them, where the game hides them after
@@ -83,8 +123,9 @@ in the test before the fix, none after it.
 - **Small window.** At 854 × 480 the graphics card has little to do. In full screen the FPS will be lower and the gain can be smaller.
 - **Few runs.** Two to four per version. Litematica alone loaded the original file; 1.0 and 2.0 loaded the file that the mod had
   already converted.
-- **Single player only.** It has not been tested on a multiplayer server.
-- **Shader packs were off.** With one on, Litematica 0.29.2 draws solid schematic blocks as torn black shapes, with or without this mod.
+- **Single player only.** On a multiplayer server it has only been tried for about two minutes.
+- **Shader packs were off.** With one on, Litematica 0.29.2 and 0.30.2 draw solid schematic blocks as torn black
+  shapes, with or without this mod.
 - **New name.** Run 4 of version 2.0 used the released jar. The other runs and checks used the last build before the mod was
   renamed; the compiled code of all 72 classes is the same.
 

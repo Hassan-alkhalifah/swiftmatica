@@ -8,8 +8,9 @@ It is an add-on: you still need Litematica, and the server does not need anythin
   <img alt="Facing the storage: Litematica alone 52 FPS, version 1.0 72 FPS, version 2.0 231 FPS. Longest frame: 2,979 ms, 150 ms and 86 ms." src="docs/images/speed-light.svg">
 </picture>
 
-Measured with one storage build (387,232 blocks, 4,482 chests, 746 item frames) on one PC in a small window. The
-[study](docs/STUDY.md) has all numbers, the differences between the versions, the picture checks and the limits.
+Measured with one storage build (387,232 blocks, 4,482 chests, 746 item frames) on one PC in a small window, on Minecraft 26.3. On
+26.4.1 the same view went from 57 to about 207 FPS. The [study](docs/STUDY.md) has all numbers, the differences between the versions,
+the picture checks and the limits.
 
 ## What it does
 
@@ -18,23 +19,35 @@ Measured with one storage build (387,232 blocks, 4,482 chests, 746 item frames) 
 - **Smooth loading.** The picture of the build is made on background threads while you play.
 - **More FPS near storage.** Chests, shulker boxes, decorated pots and item frames are built once and kept on the graphics card.
   Litematica builds them again for every frame.
+- **No freeze when you show the overlay again** (26.4 only). While the overlay is hidden, Litematica 0.30.2 collects old draw
+  orders and works through all of them when you show it again. Swiftmatica clears them.
 
 ## Install
 
-1. You need Minecraft 26.3, Fabric loader 0.20.1 or newer, Fabric API, Litematica 0.29.2 (or a newer 0.29) and MaLiLib 0.30.3 (or a newer 0.30).
-2. Download the jar from [Releases](https://github.com/Hassan-alkhalifah/swiftmatica/releases) and put it into your `mods` folder.
-3. After the first start, wait about 15 seconds on the title screen if your builds come from an older game version.
+1. Pick the file for your game. You also need Fabric loader 0.20.1 or newer and Fabric API.
 
-With Litematica 0.30 or newer the game will not start until this mod is updated or removed. That is on purpose, because the mod
+   | Minecraft | File | Litematica | MaLiLib |
+   |---|---|---|---|
+   | 26.4.1 (26.4 is allowed, but not tested) | `swiftmatica-2.1.0+mc26.4.1.jar` | 0.30.2 or a newer 0.30 | 0.31.1 or a newer 0.31 |
+   | 26.3 | `swiftmatica-2.1.0+mc26.3.jar` | 0.29.2 or a newer 0.29 | 0.30.3 or a newer 0.30 |
+
+2. Download it from [Releases](https://github.com/Hassan-alkhalifah/swiftmatica/releases) and put it into your `mods` folder.
+3. If your builds come from an older game version, wait about 15 seconds on the title screen after the first start.
+
+With any other Litematica version the game will not start until this mod is updated or removed. That is on purpose, because the mod
 changes parts of Litematica that can be different there.
 
 ## Good to know
 
-- **Shader packs:** with one on, Litematica 0.29.2 draws solid schematic blocks as torn black shapes. This happens without this mod
-  too. Turn the shader pack off while you build from a schematic.
+- **Shader packs:** with one on, Litematica 0.29.2 and 0.30.2 draw solid schematic blocks as torn black shapes. This happens without
+  this mod too. Turn the shader pack off while you build from a schematic.
 - **Two small differences:** schematic chests are visible as far as the blocks around them, and items in far frames keep all their sides.
-- **Converted builds** only open in Minecraft 26.3 or newer. Send friends on older versions the file from the backup folder.
-- **Not tested on a multiplayer server yet.** If something looks wrong, please open an issue.
+- **Converted builds** only open in the game version you converted them with, or a newer one. Send friends on older versions the file
+  from the backup folder.
+- **Builds with blocks from a mod you do not have** are not converted. They load as slowly as before, but nothing is lost.
+- **Builds from before Minecraft 1.16** are converted once you are in a world, because Litematica needs a world to correct their walls
+  and redstone.
+- **Multiplayer:** only tried for about two minutes on one server so far. If something looks wrong, please open an issue.
 
 ## Settings
 
@@ -48,7 +61,8 @@ want them.
 
 ## Build it yourself
 
-You need Python 3.10 or newer, a JDK 25, and a game folder with Fabric loader 0.20.1 for 26.3 that was started at least once.
+You need Python 3.10 or newer, a JDK 25, and a game folder with Fabric loader 0.20.1 for 26.3 that was started at least once. This
+is the code for Minecraft 26.3; the newest version is in the branch [`main`](https://github.com/Hassan-alkhalifah/swiftmatica).
 
 ```
 set MINECRAFT_INSTALL=C:\path\to\the\folder\with\versions\and\libraries
@@ -61,6 +75,12 @@ This compiles the mod, runs the unit tests and writes the jar to `build/libs`.
 
 ## Versions
 
+- **2.1.0** Minecraft 26.4.1, and three fixes for the conversion of old builds:
+  - An old build with blocks from a missing mod lost those blocks when it was converted; only the backup still had them. Such builds
+    are now left as they are. If you used 1.0.0 or 2.0.0 with such a build, copy it back from `config/swiftmatica/backups`
+    (1.0.0: `config/schematicfastload/backups`).
+  - The conversion failed on the title screen until you had joined a world.
+  - One broken file stopped the conversion of all others.
 - **2.0.0** Background threads for the block meshes, kept chests and item frames, new name.
 - **1.0.0** Conversion in the background, a time limit per frame, off-screen chests skipped. It was called Schematic Fast Load.
 

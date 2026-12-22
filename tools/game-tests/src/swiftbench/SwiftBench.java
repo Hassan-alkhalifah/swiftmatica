@@ -7,12 +7,14 @@ import fi.dy.masa.litematica.render.schematic.MeshCheck;
 import fi.dy.masa.litematica.schematic.LitematicaSchematic;
 import fi.dy.masa.litematica.schematic.placement.SchematicPlacement;
 import fi.dy.masa.litematica.schematic.placement.SchematicPlacementManager;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import org.slf4j.Logger;
@@ -30,7 +32,8 @@ public final class SwiftBench implements ClientModInitializer {
     private static long lastFrame;
     private static long loadAt = -1;
     private static long idleFrom = -1;
-    private static int ticksInWorld;
+    private static final int MAX_UPGRADE_TICKS = 500;
+    private static int ticksInWorld, waitedForUpgrade;
     private static boolean done;
     private static float startYaw;
     private static final long PROFILE_FROM = Long.getLong("swiftbench.profileFromMs", 14500) * 1_000_000L;
@@ -48,10 +51,16 @@ public final class SwiftBench implements ClientModInitializer {
 
     public static void onFrame() {
         long now = System.nanoTime();
+        if (QueueCheck.ON && loadAt > 0 && !done) QueueCheck.frame((now - loadAt) / 1e9, now - lastFrame);
         if (lastFrame != 0 && idleFrom > 0 && !done) {
             frames.add(new long[] {now, now - lastFrame});
         }
         lastFrame = now;
+        if (VideoFlight.ON && !done && ticksInWorld >= SETTLE_TICKS) {
+            done = VideoFlight.frame(Minecraft.getInstance());
+            if (done) LOG.info("SWIFTBENCH DONE");
+            return;
+        }
         if (AbCheck.ON && loadAt > 0 && !done && now - loadAt >= 12_000_000_000L) {
             AbCheck.frame(Minecraft.getInstance(), (now - loadAt) / 1e9, startYaw);
         }
@@ -71,6 +80,10 @@ public final class SwiftBench implements ClientModInitializer {
 
     private static void tick(Minecraft mc) {
         if (done || mc.player == null) {
+            return;
+        }
+        if (ticksInWorld == SETTLE_TICKS - 101 && waitedForUpgrade < MAX_UPGRADE_TICKS && upgradeIsRunning()) {
+            waitedForUpgrade++;
             return;
         }
         ticksInWorld++;
@@ -94,6 +107,7 @@ public final class SwiftBench implements ClientModInitializer {
                 }
             });
         }
+        if (ticksInWorld == 60 && VideoFlight.ON) VideoFlight.prepare(mc);
         if (ticksInWorld == 60 && Tour.ZOO) {
             var server = mc.getSingleplayerServer();
             server.execute(() -> Tour.buildZoo(server));
@@ -131,7 +145,7 @@ public final class SwiftBench implements ClientModInitializer {
             // Starting the recorder takes time itself, so for the loading phase it starts well before the load.
         } else if (ticksInWorld == SETTLE_TICKS - 40 && PROFILE_FROM < 0 && Boolean.getBoolean("swiftbench.profile")) {
             sampler = Sampler.start(Thread.currentThread());
-        } else if (ticksInWorld == SETTLE_TICKS) {
+        } else if (ticksInWorld == SETTLE_TICKS && !VideoFlight.ON) {
             LOG.info("SWIFTPROF loadAt {}", java.time.Instant.now());
             load(mc);
         } else if (loadAt > 0 && now - loadAt > AFTER_NS && !EditStress.ON && !MeshCheck.ON) {
@@ -140,7 +154,13 @@ public final class SwiftBench implements ClientModInitializer {
         }
     }
 
-    private static Object field(Object owner, String name) throws ReflectiveOperationException {
+    /** Players wait in the main menu while Swiftmatica upgrades the file; this test joins its world at once, so it waits here. */
+    private static boolean upgradeIsRunning() {
+        FabricLoader loader = FabricLoader.getInstance();
+        return loader.isModLoaded("swiftmatica") && !Files.isDirectory(loader.getConfigDir().resolve("swiftmatica/backups"));
+    }
+
+    static Object field(Object owner, String name) throws ReflectiveOperationException {
         java.lang.reflect.Field f = owner.getClass().getDeclaredField(name);
         f.setAccessible(true);
         return f.get(owner);
