@@ -46,10 +46,14 @@ public final class SwiftBench implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        ClientTickEvents.END_CLIENT_TICK.register(SwiftBench::tick);
+        ClientTickEvents.END_CLIENT_TICK.register(ServerRun.ON ? ServerRun::tick : SwiftBench::tick);
     }
 
     public static void onFrame() {
+        if (ServerRun.ON) {
+            ServerRun.onFrame();
+            return;
+        }
         long now = System.nanoTime();
         if (QueueCheck.ON && loadAt > 0 && !done) QueueCheck.frame((now - loadAt) / 1e9, now - lastFrame);
         if (lastFrame != 0 && idleFrom > 0 && !done) {

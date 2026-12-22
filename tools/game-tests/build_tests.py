@@ -12,13 +12,20 @@ OUT = build.BUILD / "game-tests"
 
 def main() -> None:
     build.check_setup()
-    build.javac(HERE / "src", OUT / "classes", build.compile_classpath() + [build.CLASSES])
-    with zipfile.ZipFile(OUT / "swiftbench.jar", "w") as jar:
-        for base in (OUT / "classes", HERE / "res"):
+    classpath = build.compile_classpath() + [build.CLASSES]
+    package("swiftbench", HERE, classpath)
+    package("swifthost", HERE / "host", classpath)
+
+
+def package(name: str, folder: Path, classpath: list[Path]) -> None:
+    classes = OUT / f"classes-{name}"
+    build.javac(folder / "src", classes, classpath)
+    with zipfile.ZipFile(OUT / f"{name}.jar", "w") as jar:
+        for base in (classes, folder / "res"):
             for file in base.rglob("*"):
                 if file.is_file():
                     jar.write(file, file.relative_to(base).as_posix())
-    print("Built", OUT / "swiftbench.jar")
+    print("Built", OUT / f"{name}.jar")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,2 @@
+{"schemaVersion":1,"id":"swifthost","version":"1.0.0","name":"Swift Host (test only)","environment":"client",
+ "entrypoints":{"client":["swifthost.ServerHost"]}}

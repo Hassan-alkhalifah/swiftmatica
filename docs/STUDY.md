@@ -147,7 +147,13 @@ in the test before the fix, none after it.
 - **Small window.** At 854 × 480 the graphics card has little to do. In full screen the FPS will be lower and the gain can be smaller.
 - **Few runs.** Two to four per version. Litematica alone loaded the original file; 1.0 and 2.0 loaded the file that the mod had
   already converted.
-- **Single player only.** On a multiplayer server it has only been tried for about two minutes.
+- **The speed numbers above are from single player.** On a server on the same PC, version 2.1.1 for Minecraft 26.3 ran for one hour (36 rounds
+  of flying, building, moving the placement, visiting the Nether and rejoining, with a full set of mods). It logged no error, the FPS did not
+  fall, and the number of Swiftmatica's own objects in memory stayed the same. The Java memory of the whole game grew from 503 to about 680 MB
+  and then stopped, because up to 6 worlds stayed in memory instead of 2 or 3. What held them was not found: it did not happen again in a run
+  of 6 rounds, and the only object of Swiftmatica that holds a world was not there at any of the 37 checks.
+- **Changing worlds on a server** was measured in one run each, 14 trips to the Nether and 4 rejoins. The longest frame (median) after coming
+  back was 2.3 seconds with Litematica alone and 0.08 seconds with Swiftmatica, and after rejoining 3.0 and 0.6 seconds.
 - **Shader packs were off.** With one on, Litematica 0.29.2 and 0.30.2 draw solid schematic blocks as torn black
   shapes, with or without this mod.
 - **New name.** Run 4 of version 2.0 used the released jar. The other runs and checks used the last build before the mod was

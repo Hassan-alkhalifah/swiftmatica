@@ -49,7 +49,8 @@ changes parts of Litematica that can be different there.
   and redstone.
 - **Builds from before Minecraft 1.20** are not converted with Litematica 0.29.1, because it changes some of their blocks wrongly. Use
   0.29.2 for them.
-- **Multiplayer:** only tried for about two minutes on one server so far. If something looks wrong, please open an issue.
+- **Multiplayer:** the 26.3 version was tried for one hour on a test server on one PC, with a full set of mods: no errors from it, and the FPS did not
+  fall. It was not tried with many players yet. If something looks wrong, please open an issue.
 
 ## Settings
 
