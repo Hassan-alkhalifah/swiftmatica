@@ -119,8 +119,6 @@ the main thread only takes a copy of the needed data (0.07 to 4.9 ms per column)
 
 ## Is the picture still right?
 
-![The same view drawn by Litematica and by Swiftmatica](images/same-picture.png)
-
 | Check | Result |
 |---|---|
 | Unit tests | 84 of 84 pass in 2.0, 95 of 95 in 2.1 (26.3: 93 of 93), 97 of 97 in 2.1.1 (26.3: 105 of 105, with each Litematica version) |
