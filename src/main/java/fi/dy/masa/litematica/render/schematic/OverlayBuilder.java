@@ -2,8 +2,8 @@
 // Based on the drawing code of Litematica (https://github.com/sakura-ryoko/litematica), LGPL-3.0; written for Swiftmatica in December 2026.
 package fi.dy.masa.litematica.render.schematic;
 
-import com.mojang.blaze3d.vertex.BufferBuilder;
 import fi.dy.masa.litematica.render.RenderUtils;
+import fi.dy.masa.litematica.render.schematic.buffers.BufferBuilderSchematic;
 import fi.dy.masa.litematica.util.BlockUtils;
 import fi.dy.masa.litematica.util.OverlayType;
 import fi.dy.masa.litematica.util.PositionUtils;
@@ -81,7 +81,7 @@ final class OverlayBuilder {
     }
 
     private void sides(BlockPos pos, BlockState state, OverlayType type, Color4f color, boolean model) {
-        BufferBuilder buffer = output.overlay(OverlayRenderType.QUAD);
+        BufferBuilderSchematic buffer = output.overlay(OverlayRenderType.QUAD);
         if (options.reduced() && hasParts(state)) {
             if (!reducedSides(pos, state, type, color, model, buffer)) return;
         } else if (!options.reduced() && model && hasParts(state)) {
@@ -92,7 +92,7 @@ final class OverlayBuilder {
     }
 
     private boolean reducedSides(BlockPos pos, BlockState state, OverlayType type, Color4f color,
-            boolean model, BufferBuilder buffer) {
+            boolean model, BufferBuilderSchematic buffer) {
         var shape = state.getCollisionShape(input.schematic, pos);
         boolean box = false;
         for (var side : FACES) {
@@ -112,7 +112,7 @@ final class OverlayBuilder {
     }
 
     private void outlines(BlockPos pos, BlockState state, Color4f color, boolean model) {
-        BufferBuilder buffer = output.overlay(OverlayRenderType.FAKE_OUTLINE);
+        BufferBuilderSchematic buffer = output.overlay(OverlayRenderType.FAKE_OUTLINE);
         if (options.reduced() && !model) {
             for (var axis : PositionUtils.AXES_ALL) {
                 for (int corner = 0; corner < 4; corner++) {

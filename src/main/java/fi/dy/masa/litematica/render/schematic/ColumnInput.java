@@ -6,6 +6,8 @@ import fi.dy.masa.litematica.data.DataManager;
 import fi.dy.masa.litematica.render.IWorldSchematicRenderer;
 import fi.dy.masa.litematica.render.schematic.ao.AOLightmap;
 import fi.dy.masa.litematica.render.schematic.ao.AOProcessor;
+import fi.dy.masa.litematica.render.schematic.block.BlockModelCacheSchematic;
+import fi.dy.masa.litematica.render.schematic.cache.ChunkCacheSchematic;
 import fi.dy.masa.litematica.util.IgnoreBlockRegistry;
 import fi.dy.masa.litematica.util.OverlayType;
 import fi.dy.masa.malilib.data.CachedTagUtils;

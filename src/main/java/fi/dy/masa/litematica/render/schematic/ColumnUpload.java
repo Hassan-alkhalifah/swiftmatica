@@ -6,6 +6,9 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
+import fi.dy.masa.litematica.render.schematic.buffers.ChunkRenderGpuBuffers;
+import fi.dy.masa.litematica.render.schematic.upload.ChunkRenderGpuDispatcher;
+import fi.dy.masa.litematica.render.schematic.upload.ChunkRenderGpuUploader;
 import fi.dy.masa.litematica.world.ChunkSchematic;
 import java.util.ArrayList;
 import java.util.List;
@@ -15,6 +18,7 @@ import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.Vec3;
+import swiftmatica.mixin.UploaderMapAccess;
 
 /** The staging uploader is never looked up by the draw loop until the whole column succeeds. */
 final class ColumnUpload implements AutoCloseable {
@@ -28,7 +32,7 @@ final class ColumnUpload implements AutoCloseable {
         RenderSystem.assertOnRenderThread();
         this.renderer = renderer;
         this.mesh = mesh;
-        staged = new ChunkRenderGpuUploader(renderer.world, renderer.worldRenderer);
+        staged = new ChunkRenderGpuUploader(renderer.world);
         var origin = renderer.getOrigin();
         staged.setPosition(origin.getX(), origin.getY(), origin.getZ());
     }
@@ -99,7 +103,7 @@ final class ColumnUpload implements AutoCloseable {
     }
 
     void install(ChunkRenderGpuDispatcher gpu) {
-        previous = gpu.uploaders.put(renderer.getChunkPos().pack(), staged);
+        previous = ((UploaderMapAccess) gpu).swiftmatica$uploaders().put(renderer.getChunkPos().pack(), staged);
         oldData = renderer.chunkRenderData;
         renderer.existingOverlays.clear();
         renderer.existingOverlays.addAll(mesh.overlays);
@@ -115,7 +119,7 @@ final class ColumnUpload implements AutoCloseable {
         var sort = renderer.chunkRenderData.getMeshDataCache().getTransparentSortingDataForBlockLayer(layer);
         if (sort == null) return;
         var gpu = renderer.worldRenderer.getChunkRendererGpuDispatcher();
-        var uploader = gpu.uploaders.get(renderer.getChunkPos().pack());
+        var uploader = ((UploaderMapAccess) gpu).swiftmatica$uploaders().get(renderer.getChunkPos().pack());
         if (uploader == null || !uploader.hasBuffers(layer)) return;
         try (var allocator = new ByteBufferBuilder(4096);
                 var result = sort.buildSortedIndexBuffer(allocator, uploader.createVertexSorter(camera, renderer.getOrigin()))) {

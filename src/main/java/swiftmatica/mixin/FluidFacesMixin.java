@@ -2,7 +2,7 @@ package swiftmatica.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import fi.dy.masa.litematica.render.schematic.FluidModelRendererSchematic;
+import fi.dy.masa.litematica.render.schematic.block.FluidModelRendererSchematic;
 import fi.dy.masa.litematica.render.schematic.SnapshotFluids;
 import fi.dy.masa.malilib.config.options.ConfigBooleanHotkeyed;
 import fi.dy.masa.malilib.util.position.LayerRange;
@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(value = FluidModelRendererSchematic.class, remap = false)
 abstract class FluidFacesMixin {
-    @WrapOperation(method = "tesselate", at = @At(value = "INVOKE",
+    @WrapOperation(method = "tesselateSchematic", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/color/block/BlockTintSource;colorInWorld("
                     + "Lnet/minecraft/world/level/block/state/BlockState;"
                     + "Lnet/minecraft/client/renderer/block/BlockAndTintGetter;Lnet/minecraft/core/BlockPos;)I"))

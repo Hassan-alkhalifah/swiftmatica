@@ -9,6 +9,7 @@ import com.mojang.blaze3d.vertex.MeshData;
 import fi.dy.masa.litematica.config.Configs;
 import fi.dy.masa.litematica.data.DataManager;
 import fi.dy.masa.litematica.render.LitematicaRenderer;
+import fi.dy.masa.litematica.render.schematic.buffers.MeshDataSchematic;
 import fi.dy.masa.malilib.config.IConfigBoolean;
 import fi.dy.masa.malilib.util.LayerMode;
 import java.nio.ByteBuffer;
@@ -186,13 +187,15 @@ public final class MeshCheck {
         if (IRIS_DRAWING) Class.forName("net.irisshaders.iris.vertices.ImmediateState").getField("isRenderingLevel").setBoolean(null, on);
     }
 
+    private static String format(MeshData mesh) { return ((MeshDataSchematic) mesh).getDrawStateFormat().toString(); }
+
     private static int count(MeshData mesh) { return mesh == null ? 0 : mesh.drawState().vertexCount() / 4; }
 
     /** 0 same bytes, 1 same quads in another order, 2 different, 3 same quads but another see-through sorting. */
     private static int same(MeshData a, MeshData b) {
         if (a == null || b == null) return a == b ? 0 : 2;
         byte[] x = bytes(a.vertexBuffer()), y = bytes(b.vertexBuffer());
-        if (x.length == y.length && a.drawState().format().toString().contains("Normal, LineWidth")) {
+        if (x.length == y.length && format(a).contains("Normal, LineWidth")) {
             // Byte 19 of a line vertex is padding after the three normal bytes; the game never writes it.
             for (int i = 19; i < x.length; i += 24) x[i] = y[i] = 0;
         }
@@ -202,7 +205,7 @@ public final class MeshCheck {
         int vertex = size / 4;
         int[] at = new int[vertex];
         for (int i = 0; i < x.length; i++) if (x[i] != y[i]) at[i % vertex]++;
-        String where = a.drawState().format() + " differing bytes per position in a vertex: " + Arrays.toString(at);
+        String where = format(a) + " differing bytes per position in a vertex: " + Arrays.toString(at);
         if (seen.add(where.replaceAll("[0-9]{2,}", "n"))) LOG.info("SWIFTBENCH mesh detail {}", where);
         return Arrays.equals(sorted(x, size), sorted(y, size)) ? 1 : 2;
     }

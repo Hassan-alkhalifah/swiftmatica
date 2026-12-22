@@ -2,6 +2,7 @@
 // Based on the drawing code of Litematica (https://github.com/sakura-ryoko/litematica), LGPL-3.0; written for Swiftmatica in December 2026.
 package fi.dy.masa.litematica.render.schematic;
 
+import fi.dy.masa.litematica.render.schematic.block.FluidModelRendererSchematic;
 import fi.dy.masa.malilib.util.position.LayerRange;
 import net.minecraft.client.renderer.block.FluidStateModelSet;
 import net.minecraft.core.BlockPos;

@@ -17,6 +17,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
+import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.stream.Stream;
 import org.slf4j.Logger;
 
@@ -35,18 +38,21 @@ final class SchematicUpgrader implements Runnable {
     private final Path backupRoot;
     private final Path workDir;
     private final Logger log;
+    private final BooleanSupplier inWorld;
     private volatile boolean running = true;
     private boolean warnedAboutFixerMode = false;
 
     // Confined to the worker thread: files already handled at this size/time, and failure counts.
     private final Map<Path, FileStamp> handled = new HashMap<>();
     private final Map<Path, Integer> failures = new HashMap<>();
+    private final Map<Path, FileStamp> waitingForWorld = new HashMap<>();
 
-    SchematicUpgrader(FastLoadConfig config, Path stateDir, Logger log) {
+    SchematicUpgrader(FastLoadConfig config, Path stateDir, Logger log, BooleanSupplier inWorld) {
         this.config = config;
         this.backupRoot = stateDir.resolve("backups");
         this.workDir = stateDir.resolve("tmp");
         this.log = log;
+        this.inWorld = inWorld;
     }
 
     void stop() {
@@ -79,7 +85,7 @@ final class SchematicUpgrader implements Runnable {
             if (!running) {
                 return;
             }
-            checkFile(base, file);
+            checkFile(base, file, stamp -> process(base, file, stamp));
         }
     }
 
@@ -104,7 +110,7 @@ final class SchematicUpgrader implements Runnable {
         }
     }
 
-    private void checkFile(Path base, Path file) {
+    void checkFile(Path base, Path file, Function<FileStamp, Outcome> work) {
         FileStamp stamp;
         try {
             stamp = FileStamp.of(file);
@@ -114,7 +120,15 @@ final class SchematicUpgrader implements Runnable {
         if (stamp.equals(handled.get(file))) {
             return;
         }
-        Outcome outcome = process(base, file, stamp);
+        if (stamp.equals(waitingForWorld.get(file)) && !inWorld.getAsBoolean()) {
+            return;
+        }
+        waitingForWorld.remove(file);
+        Outcome outcome = attempt(base, file, () -> work.apply(stamp));
+        if (outcome == Outcome.NEEDS_WORLD) {
+            waitingForWorld.put(file, stamp);
+            return;
+        }
         if (outcome == Outcome.RETRY_LATER && failures.merge(file, 1, Integer::sum) < MAX_FAILURES_PER_FILE) {
             return;
         }
@@ -126,7 +140,17 @@ final class SchematicUpgrader implements Runnable {
         }
     }
 
-    private enum Outcome { DONE, RETRY_LATER }
+    /** One broken file must not keep the files after it from being upgraded. */
+    private Outcome attempt(Path base, Path file, Supplier<Outcome> work) {
+        try {
+            return work.get();
+        } catch (RuntimeException | StackOverflowError | LinkageError | AssertionError e) {
+            log.warn("Could not upgrade {}", base.relativize(file), e);
+            return Outcome.RETRY_LATER;
+        }
+    }
+
+    enum Outcome { DONE, RETRY_LATER, NEEDS_WORLD }
 
     private Outcome process(Path base, Path file, FileStamp stamp) {
         CompoundData original = DataFileUtils.readCompoundDataFromNbtFile(file);
@@ -140,6 +164,9 @@ final class SchematicUpgrader implements Runnable {
         UpgradeDecision decision = UpgradeDecision.decide(version, dataVersion, gameVersion, SCHEMATIC_FORMAT_VERSION);
         if (decision != UpgradeDecision.UPGRADE) {
             return Outcome.DONE;
+        }
+        if (UpgradeDecision.needsWorld(dataVersion) && !inWorld.getAsBoolean()) {
+            return Outcome.NEEDS_WORLD;
         }
         return upgrade(base, file, stamp, original, dataVersion);
     }
@@ -174,6 +201,9 @@ final class SchematicUpgrader implements Runnable {
             }
             Optional<Path> backup = config.keepBackups() ? Optional.of(backUp(base, file, oldDataVersion)) : Optional.empty();
             try {
+                if (!stamp.equals(FileStamp.of(file))) {
+                    throw new IOException("the file was saved again during the backup");
+                }
                 moveIntoPlace(temp, file);
             } catch (IOException e) {
                 backup.ifPresent(this::deleteQuietly);

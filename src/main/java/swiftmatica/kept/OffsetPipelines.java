@@ -1,10 +1,10 @@
 package swiftmatica.kept;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.pipeline.ShaderType;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
 import java.util.EnumMap;
 import java.util.IdentityHashMap;
 import java.util.Map;
@@ -38,15 +38,19 @@ final class OffsetPipelines {
         return type.primitiveTopology() == PrimitiveTopology.QUADS && !type.hasBlending() && !type.sortOnUpload()
                 && type.canConsolidateConsecutiveGeometry()
                 && setup(type).swiftmatica$textureTransform() == TextureTransform.DEFAULT_TEXTURING
-                && OFFSET_SHADERS.containsKey(type.pipeline().getShaders().get(ShaderType.VERTEX));
+                && OFFSET_SHADERS.containsKey(pipeline(type).getShaders().get(ShaderType.VERTEX));
     }
 
     static LayeringTransform layering(RenderType type) {
         return setup(type).swiftmatica$layeringTransform();
     }
 
-    static RenderPipeline withOffset(RenderPipeline original) {
-        return COPIES.computeIfAbsent(original, OffsetPipelines::copy);
+    static RenderPipeline withOffset(RenderType type) {
+        return COPIES.computeIfAbsent(pipeline(type), OffsetPipelines::copy);
+    }
+
+    private static RenderPipeline pipeline(RenderType type) {
+        return ((RenderTypeAccessor) type).swiftmatica$pipeline();
     }
 
     private static RenderSetupAccessor setup(RenderType type) {

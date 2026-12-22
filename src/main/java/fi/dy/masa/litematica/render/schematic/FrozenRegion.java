@@ -2,6 +2,7 @@
 // Based on the drawing code of Litematica (https://github.com/sakura-ryoko/litematica), LGPL-3.0; written for Swiftmatica in December 2026.
 package fi.dy.masa.litematica.render.schematic;
 
+import fi.dy.masa.litematica.render.schematic.cache.ChunkCacheSchematic;
 import java.util.function.Consumer;
 import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.core.BlockPos;
@@ -17,6 +18,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.PalettedContainer;
 import net.minecraft.world.level.lighting.LevelLightEngine;
 import net.minecraft.world.level.material.FluidState;
+import swiftmatica.mixin.ChunkCacheAccess;
 
 /** SectionCopy's palette strategy, without a reference to a Level, chunk, or entity. */
 final class FrozenRegion implements BlockAndTintGetter {
@@ -30,8 +32,9 @@ final class FrozenRegion implements BlockAndTintGetter {
 
     @SuppressWarnings("unchecked")
     FrozenRegion(ChunkCacheSchematic source, int bottom, int top, int fakeLight) {
-        startX = source.chunkStartX;
-        startZ = source.chunkStartZ;
+        var view = (ChunkCacheAccess) source;
+        startX = view.swiftmatica$startX();
+        startZ = view.swiftmatica$startZ();
         minY = source.getMinY();
         height = source.getHeight();
         lighting = source.cardinalLighting();
@@ -41,7 +44,7 @@ final class FrozenRegion implements BlockAndTintGetter {
         lights = fakeLight < 0 ? copyLight(source, top + 2) : null;
         for (int x = 0; x < 3; x++) {
             for (int z = 0; z < 3; z++) {
-                copy(source.chunkArray[x][z], x + z * 3, low, top + 2);
+                copy(view.swiftmatica$chunks()[x][z], x + z * 3, low, top + 2);
             }
         }
     }

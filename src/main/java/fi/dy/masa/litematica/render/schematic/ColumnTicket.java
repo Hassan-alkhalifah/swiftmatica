@@ -3,6 +3,7 @@
 package fi.dy.masa.litematica.render.schematic;
 
 import fi.dy.masa.litematica.data.DataManager;
+import fi.dy.masa.litematica.render.schematic.upload.ChunkRenderGpuDispatcher;
 import fi.dy.masa.litematica.schematic.placement.SchematicPlacementManager.PlacementPart;
 import fi.dy.masa.litematica.world.ChunkSchematic;
 import fi.dy.masa.litematica.world.ChunkSchematicState;

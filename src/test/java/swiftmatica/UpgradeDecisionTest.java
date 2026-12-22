@@ -1,8 +1,11 @@
 package swiftmatica;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -27,5 +30,12 @@ class UpgradeDecisionTest {
     @DisplayName("decide")
     void decide(int version, int dataVersion, UpgradeDecision expected) {
         assertEquals(expected, UpgradeDecision.decide(version, dataVersion, GAME, FORMAT));
+    }
+
+    @Test
+    @DisplayName("only files from before Minecraft 1.16 wait for a world")
+    void needsWorld_before1_16() {
+        assertTrue(UpgradeDecision.needsWorld(2565));
+        assertFalse(UpgradeDecision.needsWorld(2566));
     }
 }

@@ -2,7 +2,7 @@
 // Based on the drawing code of Litematica (https://github.com/sakura-ryoko/litematica), LGPL-3.0; written for Swiftmatica in December 2026.
 package fi.dy.masa.litematica.render.schematic;
 
-import com.mojang.blaze3d.vertex.QuadInstance;
+import fi.dy.masa.litematica.render.schematic.block.SchematicQuadInstance;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
@@ -26,7 +26,7 @@ final class ColumnBuilder {
     private final VisGraph visibility = new VisGraph();
     private final SingleThreadedRandomSource random = new SingleThreadedRandomSource(0);
     private final List<BlockStateModelPart> parts = new ArrayList<>();
-    private final QuadInstance instance = new QuadInstance();
+    private final SchematicQuadInstance instance = new SchematicQuadInstance();
 
     ColumnBuilder(ColumnInput input, ColumnMesh output) {
         this.input = input;
@@ -56,7 +56,7 @@ final class ColumnBuilder {
             var fluid = state.getFluidState();
             if (!fluid.isEmpty() && input.options.fluids()) {
                 input.fluids.setYOffset((pos.getY() & ~15) - input.origin.getY());
-                input.fluids.tesselate(input.schematic, pos, output::blocks, state, fluid);
+                input.fluids.tesselateSchematic(input.schematic, pos, output::blocks, state, fluid);
             }
             if (state.getRenderShape() == RenderShape.MODEL) {
                 model(state, pos);

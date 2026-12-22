@@ -214,9 +214,6 @@ public final class FastMeshing implements MeshQueue.Driver<ChunkRendererSchemati
         synchronized (CHANGES) {
             tickets.put(renderer, ticket);
         }
-        if (ticket.level.isDebug()) {
-            throw new UnsupportedOperationException("The debug world generates states outside chunk palettes");
-        }
         ColumnInput input = ticket.snapshot(dispatcher.getCameraPos(), overlayModels);
         return cancelled -> ColumnMesh.build(input, cancelled);
     }

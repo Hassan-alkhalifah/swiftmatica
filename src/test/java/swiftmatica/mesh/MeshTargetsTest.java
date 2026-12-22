@@ -61,8 +61,8 @@ class MeshTargetsTest {
                             || owner.startsWith("net/minecraft/util/profiling/")
                             || owner.startsWith(LITE + "config/")
                             || owner.equals(LITE + "data/DataManager")
-                            || owner.equals(SCHEMATIC + "BlockModelCacheSchematic")
-                            || owner.startsWith(SCHEMATIC + "ChunkRenderGpu")
+                            || owner.equals(SCHEMATIC + "block/BlockModelCacheSchematic")
+                            || owner.startsWith(SCHEMATIC + "upload/")
                             || owner.equals(SCHEMATIC + "ColumnUpload");
                     assertFalse(forbidden, name + "." + method.methodName().stringValue() + " -> " + owner);
                 }
@@ -86,7 +86,7 @@ class MeshTargetsTest {
         target(renderer, "clear", "()V");
         calls(target(renderer, "setPosition", "(III)V"), 1, SCHEMATIC + "ChunkRendererSchematicVbo", "clear", "()V");
         target(read(SCHEMATIC + "ChunkRenderDispatcherSchematic"), "scheduleChunkRender", "(IIZ)V");
-        target(read(SCHEMATIC + "BlockModelCacheSchematic"), "onReloadResources", "()V");
+        target(read(SCHEMATIC + "block/BlockModelCacheSchematic"), "onReloadResources", "()V");
         var levelChunk = read("net/minecraft/world/level/chunk/LevelChunk");
         target(levelChunk, "setBlockState", "(" + POS + STATE + "I)" + STATE);
         target(levelChunk, "replaceWithPacketData", "(IILnet/minecraft/network/protocol/game/ClientboundLevelChunkPacketData;)V");
@@ -130,16 +130,45 @@ class MeshTargetsTest {
 
     @Test
     void fluidSnapshotRedirectsCoverBothFacesAndTheTintSource() throws IOException {
-        var fluids = read(SCHEMATIC + "FluidModelRendererSchematic");
+        var fluids = read(SCHEMATIC + "block/FluidModelRendererSchematic");
         var top = target(fluids, "shouldRenderTopFace", "(" + FLUID + POS + FLUID + ")Z");
         var bottom = target(fluids, "shouldRenderBottomFace", "(" + FLUID + STATE + POS + FLUID + STATE + ")Z");
         for (var face : new MethodModel[] {top, bottom}) {
             calls(face, 1, LITE + "data/DataManager", "getRenderLayerRange", "()Lfi/dy/masa/malilib/util/position/LayerRange;");
             calls(face, 2, "fi/dy/masa/malilib/config/options/ConfigBooleanHotkeyed", "getBooleanValue", "()Z");
         }
-        var draw = target(fluids, "tesselate", "(" + VIEW + POS
-                + "Lnet/minecraft/client/renderer/block/FluidRenderer$Output;" + STATE + FLUID + ")V");
+        var draw = target(fluids, "tesselateSchematic", "(" + VIEW + POS
+                + "L" + SCHEMATIC + "block/IFluidOutputSchematic;" + STATE + FLUID + ")V");
         calls(draw, 1, "net/minecraft/client/color/block/BlockTintSource", "colorInWorld", "(" + STATE + VIEW + POS + ")I");
+    }
+
+    @Test
+    void privateFieldsBehindTheAccessors() throws IOException {
+        var cache = read(SCHEMATIC + "cache/ChunkCacheSchematic");
+        field(cache, "chunkStartX", "I");
+        field(cache, "chunkStartZ", "I");
+        field(cache, "chunkArray", "[[Lnet/minecraft/world/level/chunk/LevelChunk;");
+        field(read(SCHEMATIC + "upload/ChunkRenderGpuDispatcher"), "uploaders", "Ljava/util/concurrent/ConcurrentHashMap;");
+        field(read("net/minecraft/client/renderer/rendertype/RenderType"), "nonOitPipeline",
+                "Lcom/mojang/blaze3d/pipeline/RenderPipeline;");
+    }
+
+    /** One call per frame fills the queue, so emptying it at the start of that call only drops frames never drawn. */
+    @Test
+    void overlayQueueIsFilledInOnePlace() throws IOException {
+        String queue = "java/util/concurrent/LinkedBlockingQueue";
+        var draw = read(SCHEMATIC + "ChunkRenderBatchDrawSimple");
+        field(draw, "overlayQueue", "L" + queue + ";");
+        target(draw, "extractLoadedChunks", "(L" + LITE + "render/IWorldSchematicRenderer;Ljava/util/List;Lorg/joml/Matrix4fc;DDD)I");
+        long callers = read(SCHEMATIC + "WorldRendererSchematic").methods().stream()
+                .filter(m -> m.code().isPresent() && m.code().get().elementStream().anyMatch(i -> i instanceof InvokeInstruction call
+                        && call.name().equalsString("extractLoadedChunks"))).count();
+        assertEquals(1, callers);
+    }
+
+    private static void field(ClassModel owner, String name, String type) {
+        assertTrue(owner.fields().stream().anyMatch(f -> f.fieldName().equalsString(name) && f.fieldType().equalsString(type)),
+                owner.thisClass().asInternalName() + "." + name);
     }
 
     @Test

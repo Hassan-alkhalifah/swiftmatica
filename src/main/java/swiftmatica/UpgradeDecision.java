@@ -7,6 +7,9 @@ public enum UpgradeDecision {
     NEWER_THAN_GAME,
     UNSUPPORTED;
 
+    /** The data version of Minecraft 1.16. */
+    private static final int MINECRAFT_1_16 = 2566;
+
     /**
      * @param schematicVersion   the file's "Version" tag (-1 if missing)
      * @param dataVersion        the file's "MinecraftDataVersion" tag (-1 if missing)
@@ -25,5 +28,10 @@ public enum UpgradeDecision {
             return ALREADY_CURRENT;
         }
         return UPGRADE;
+    }
+
+    /** For files from before 1.16 Litematica also corrects walls and redstone, which may need the block tags of a world. */
+    static boolean needsWorld(int dataVersion) {
+        return dataVersion < MINECRAFT_1_16;
     }
 }

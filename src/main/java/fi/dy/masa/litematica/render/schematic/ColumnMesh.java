@@ -2,9 +2,9 @@
 // Based on the drawing code of Litematica (https://github.com/sakura-ryoko/litematica), LGPL-3.0; written for Swiftmatica in December 2026.
 package fi.dy.masa.litematica.render.schematic;
 
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexSorting;
+import fi.dy.masa.litematica.render.schematic.buffers.BufferBuilderSchematic;
+import fi.dy.masa.litematica.render.schematic.buffers.MeshDataSchematic;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
@@ -18,7 +18,7 @@ import swiftmatica.compat.IrisThreads;
 
 /** One owner until publication. The renderer keeps draw metadata and sort state after upload. */
 final class ColumnMesh implements AutoCloseable {
-    private final ChunkRenderDispatcherBuffers pack = new ChunkRenderDispatcherBuffers();
+    private final ChunkRenderDispatcherBufferPack pack = new ChunkRenderDispatcherBufferPack();
     final List<BlockPos> entities = new ArrayList<>();
     final EnumSet<OverlayRenderType> overlays = EnumSet.noneOf(OverlayRenderType.class);
     ChunkRenderDataSchematic data = new ChunkRenderDataSchematic();
@@ -55,12 +55,12 @@ final class ColumnMesh implements AutoCloseable {
         }
     }
 
-    BufferBuilder blocks(ChunkSectionLayer layer) {
+    BufferBuilderSchematic blocks(ChunkSectionLayer layer) {
         if (!data.isBlockLayerStarted(layer)) data.setBlockLayerStarted(layer);
-        return pack.getBuilder(layer);
+        return pack.getSchematicBuilder(layer);
     }
 
-    BufferBuilder overlay(OverlayRenderType type) {
+    BufferBuilderSchematic overlay(OverlayRenderType type) {
         if (!data.isOverlayTypeStarted(type)) data.setOverlayTypeStarted(type);
         return pack.getBuilder(type);
     }
@@ -70,7 +70,7 @@ final class ColumnMesh implements AutoCloseable {
         var layers = EnumSet.noneOf(ChunkSectionLayer.class);
         for (var layer : ChunkRenderLayers.BLOCK_RENDER_LAYERS) {
             if (!data.isBlockLayerStarted(layer)) continue;
-            MeshData mesh = pack.getBuilder(layer).build();
+            MeshDataSchematic mesh = pack.getSchematicBuilder(layer).buildSchematicMesh();
             if (mesh == null) {
                 data.setBlockLayerUnused(layer);
                 continue;
@@ -81,13 +81,13 @@ final class ColumnMesh implements AutoCloseable {
             if (layer == ChunkSectionLayer.TRANSLUCENT && input.options.resort()) {
                 Vec3 eye = input.camera.subtract(input.origin.getX(), input.origin.getY(), input.origin.getZ());
                 var sorter = VertexSorting.byDistance((float) eye.x, (float) eye.y, (float) eye.z);
-                var sort = mesh.sortQuads(pack.allocatorCache().getAllocator(layer), sorter);
+                var sort = mesh.sortQuadsSchematic(pack.allocatorCache().getAllocator(layer), sorter);
                 cache.setTransparentSortingDataForBlockLayer(layer, Objects.requireNonNull(sort));
             }
         }
         for (var type : ChunkRenderLayers.TYPES) {
             if (!data.isOverlayTypeStarted(type)) continue;
-            MeshData mesh = pack.getBuilder(type).build();
+            MeshDataSchematic mesh = pack.getBuilder(type).buildSchematicMesh();
             if (mesh == null) {
                 data.setOverlayTypeUnused(type);
                 continue;

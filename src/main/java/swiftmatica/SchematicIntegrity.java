@@ -1,6 +1,7 @@
 package swiftmatica;
 
 import fi.dy.masa.malilib.util.data.tag.CompoundData;
+import fi.dy.masa.malilib.util.data.tag.ListData;
 import java.util.Optional;
 import java.util.Set;
 
@@ -18,6 +19,8 @@ public final class SchematicIntegrity {
     static final String TAG_ENTITIES = "Entities";
     static final String TAG_DATA_VERSION = "MinecraftDataVersion";
     static final String TAG_VERSION = "Version";
+    private static final String TAG_BLOCK_NAME = "Name";
+    private static final String AIR = "minecraft:air";
 
     private SchematicIntegrity() {
     }
@@ -60,6 +63,15 @@ public final class SchematicIntegrity {
         if (!after.contains(TAG_PALETTE, CompoundDataTypes.LIST)) {
             return Optional.of("region '" + name + "' has no block palette");
         }
+        ListData oldPalette = before.getList(TAG_PALETTE);
+        ListData newPalette = after.getList(TAG_PALETTE);
+        if (oldPalette.size() != newPalette.size()) {
+            return Optional.of("region '" + name + "' block palette size " + oldPalette.size() + " -> " + newPalette.size());
+        }
+        // Litematica reads every block it does not know as air, for example when a mod is missing.
+        if (airEntries(newPalette) > airEntries(oldPalette)) {
+            return Optional.of("region '" + name + "' has blocks this game does not know; they would turn into air");
+        }
         if (!sameSize(before.getCompound(TAG_SIZE), after.getCompound(TAG_SIZE))) {
             return Optional.of("region '" + name + "' changed size");
         }
@@ -72,6 +84,16 @@ public final class SchematicIntegrity {
             }
         }
         return Optional.empty();
+    }
+
+    private static int airEntries(ListData palette) {
+        int count = 0;
+        for (int i = 0; i < palette.size(); i++) {
+            if (AIR.equals(palette.getCompoundAt(i).getStringOrDefault(TAG_BLOCK_NAME, ""))) {
+                count++;
+            }
+        }
+        return count;
     }
 
     private static boolean sameSize(CompoundData a, CompoundData b) {

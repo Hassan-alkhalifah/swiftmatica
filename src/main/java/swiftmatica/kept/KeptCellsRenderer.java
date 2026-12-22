@@ -1,5 +1,6 @@
 package swiftmatica.kept;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
@@ -90,6 +91,7 @@ public final class KeptCellsRenderer implements FeatureRenderer<KeptCellsRendere
 
     private static void prepareParts(RenderType type, List<Placed> parts, Matrix4fc pose, List<Draw> out) {
         PreparedRenderType normal = type.prepare();
+        RenderPipeline pipeline = OffsetPipelines.withOffset(type);
         Matrix4f modelView = RenderSystem.getModelViewMatrixCopy().mul(pose);
         Consumer<Matrix4f> layering = OffsetPipelines.layering(type).getModifier();
         if (layering != null) {
@@ -100,8 +102,8 @@ public final class KeptCellsRenderer implements FeatureRenderer<KeptCellsRendere
             RenderSystem.getSequentialBuffer(PrimitiveTopology.QUADS).getBuffer(placed.part().indexCount());
             var transforms = RenderSystem.getDynamicUniforms().writeTransform(modelView, new Vector4f(1f, 1f, 1f, 1f),
                     placed.offset(), new Matrix4f());
-            out.add(new Draw(new PreparedRenderType(normal.name(), OffsetPipelines.withOffset(type.pipeline()), null, transforms,
-                    normal.scissorState(), normal.textures()), placed.part()));
+            out.add(new Draw(new PreparedRenderType(normal.name(), stage -> stage == null ? pipeline : null, transforms,
+                    normal.textures()), placed.part()));
         }
     }
 }

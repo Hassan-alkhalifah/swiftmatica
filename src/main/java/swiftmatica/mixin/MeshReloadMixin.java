@@ -1,6 +1,6 @@
 package swiftmatica.mixin;
 
-import fi.dy.masa.litematica.render.schematic.BlockModelCacheSchematic;
+import fi.dy.masa.litematica.render.schematic.block.BlockModelCacheSchematic;
 import fi.dy.masa.litematica.render.schematic.FastMeshing;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;

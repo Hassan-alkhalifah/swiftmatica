@@ -4,6 +4,7 @@
   "package": "swiftmatica.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
+    "ChunkCacheAccess",
     "FeatureRenderDispatcherAccessor",
     "FluidFacesMixin",
     "LitematicaRendererMixin",
@@ -16,11 +17,15 @@
     "MeshReloadMixin",
     "MeshSchematicChangeMixin",
     "MeshWorldAccess",
+    "OverlayQueueMixin",
     "RenderSetupAccessor",
     "RenderTypeAccessor",
     "RenderTypeFeatureRendererInvoker",
     "RenderTypeFeatureRendererMixin",
     "SchematicEntityLookupMixin",
+    "UpgraderMessageMixin",
+    "UpgraderRegistryMixin",
+    "UploaderMapAccess",
     "WorldRendererSchematicMixin"
   ],
   "injectors": {
