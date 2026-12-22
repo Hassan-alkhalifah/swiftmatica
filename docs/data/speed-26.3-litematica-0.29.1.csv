@@ -1,0 +1,5 @@
+version,other_mods,load_call_ms,longest_frame_ms,fps_turning,fps_facing_storage,slowest_1_percent_ms,containers_ms_per_frame,entities_ms_per_frame
+Litematica 0.29.1 alone,about 40,2961,2999,217,71,22.2,2.76,2.64
+2.1.1,about 40,29,67,304,252,6.8,0.03,0.30
+Litematica 0.29.1 alone,only the needed ones,3040,3069,158,42,36.0,1.91,3.13
+2.1.1,only the needed ones,28,71,237,124,12.5,0.05,0.37

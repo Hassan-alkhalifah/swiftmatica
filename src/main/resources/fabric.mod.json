@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "swiftmatica",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "name": "Swiftmatica",
   "description": "Stops Litematica from freezing the game when loading builds: upgrades old-version schematics once in the background, builds schematic meshes on background threads, and keeps chests and item frames on the graphics card instead of building them every frame.",
   "authors": ["Hassan-alkhalifah"],
