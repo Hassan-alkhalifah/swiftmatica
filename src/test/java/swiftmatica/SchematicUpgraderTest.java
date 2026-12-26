@@ -74,6 +74,12 @@ class SchematicUpgraderTest {
     }
 
     @Test
+    void aFileThatThePlayerIsLoadingIsLeftAloneWithoutUsingUpItsTries() {
+        check(10, () -> tries.get() < 6 ? Outcome.BUSY : Outcome.DONE);
+        assertEquals(6, tries.get());
+    }
+
+    @Test
     void aFileGetsAnotherChanceAfterATemporaryProblem() {
         check(5, () -> tries.get() == 1 ? Outcome.RETRY_LATER : Outcome.DONE);
         assertEquals(2, tries.get());

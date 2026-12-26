@@ -6,10 +6,13 @@ import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.AABB;
 import org.lwjgl.system.MemoryUtil;
@@ -26,6 +29,7 @@ final class CellBuilder implements AutoCloseable {
 
     private final BlockPos origin;
     private final Map<RenderType, Part> parts = new LinkedHashMap<>();
+    private final Set<TextureAtlasSprite> sprites = new HashSet<>();
     private AABB bounds;
 
     CellBuilder(BlockPos origin) {
@@ -42,6 +46,10 @@ final class CellBuilder implements AutoCloseable {
         int size = vertices.remaining();
         MemoryUtil.memCopy(MemoryUtil.memAddress(vertices), part.memory.reserve(size), size);
         part.indexCount += mesh.drawState().indexCount();
+    }
+
+    void animate(Set<TextureAtlasSprite> animated) {
+        sprites.addAll(animated);
     }
 
     void include(AABB box) {
@@ -64,7 +72,7 @@ final class CellBuilder implements AutoCloseable {
                     }
                 }
             }
-            return new KeptCell(origin, bounds, uploaded);
+            return new KeptCell(origin, bounds, uploaded, List.copyOf(sprites));
         } catch (RuntimeException e) {
             uploaded.forEach(KeptPart::close);
             throw e;

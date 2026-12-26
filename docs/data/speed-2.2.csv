@@ -1,0 +1,10 @@
+version,run,load_call_ms,longest_frame_ms,fps_turning,fps_facing_storage,slowest_1_percent_ms,containers_ms_per_frame,entities_ms_per_frame
+Litematica alone,1,3444,3490,216,53,29.3,5.77,2.89
+Litematica alone,2,3362,3404,238,55,27.7,5.47,3.02
+Litematica alone,3,3310,3353,226,53,28.2,5.57,3.09
+2.1,1,27,67,281,178,9.4,0.04,0.34
+2.1,2,26,66,307,183,8.4,0.04,0.32
+2.1,3,55,102,293,186,7.4,0.04,0.32
+2.2,1,31,69,420,393,5.0,0.03,0.11
+2.2,2,61,106,436,471,4.2,0.03,0.09
+2.2,3,29,69,441,457,4.3,0.03,0.11

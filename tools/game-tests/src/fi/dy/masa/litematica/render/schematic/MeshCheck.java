@@ -135,7 +135,8 @@ public final class MeshCheck {
             snapshot += System.nanoTime() - t;
             chosen.add(all.get(i));
         }
-        int wrong = 0, order = 0, sorted = 0, buffers = 0, quads = 0, entities = 0;
+        int wrong = 0, order = 0, sorted = 0, buffers = 0, quads = 0, entities = 0, linesBefore = 0, linesNow = 0;
+        int facesBefore = 0, facesNow = 0;
         long original = 0;
         ExecutorService pool = Executors.newFixedThreadPool(3);
         try {
@@ -157,7 +158,26 @@ public final class MeshCheck {
                         if (r != 0) LOG.info("SWIFTBENCH mesh {} {} {} differs ({}) {} vs {} quads", name, chosen.get(i).getChunkPos(), layer, r, count(a.getMeshDataOrNull(layer)), count(b.getMeshDataOrNull(layer)));
                     }
                     for (var type : ChunkRenderLayers.TYPES) {
-                        int r = same(a.getMeshDataOrNull(type), b.getMeshDataOrNull(type));
+                        MeshData x = a.getMeshDataOrNull(type), y = b.getMeshDataOrNull(type);
+                        int r;
+                        if (type == OverlayRenderType.QUAD && x != null && y != null) {
+                            facesBefore += count(x);
+                            facesNow += count(y);
+                            String problem = SameFaces.difference(x.vertexBuffer(), y.vertexBuffer());
+                            if (problem == null && !inputs.get(i).options.mergeFaces()
+                                    && !x.vertexBuffer().equals(y.vertexBuffer())) problem = "unmerged bytes differ";
+                            if (problem != null) LOG.info("SWIFTBENCH mesh {} {} faces: {}", name, chosen.get(i).getChunkPos(), problem);
+                            r = problem == null ? 0 : 2;
+                        } else if (type == OverlayRenderType.FAKE_OUTLINE && x != null && y != null && inputs.get(i).options.mergeOutlines()
+                                && !name.equals("reduced inner sides")) {
+                            linesBefore += count(x);
+                            linesNow += count(y);
+                            String problem = SameLines.difference(x.vertexBuffer(), y.vertexBuffer());
+                            if (problem != null) LOG.info("SWIFTBENCH mesh {} {} outlines: {}", name, chosen.get(i).getChunkPos(), problem);
+                            r = problem == null ? 0 : 2;
+                        } else {
+                            r = same(x, y);
+                        }
                         buffers++; if (r == 2) wrong++; if (r == 1) order++; if (r == 3) sorted++;
                         quads += count(a.getMeshDataOrNull(type));
                         if (r != 0) LOG.info("SWIFTBENCH mesh {} {} {} differs ({}) {} vs {}", name, chosen.get(i).getChunkPos(), type, r, count(a.getMeshDataOrNull(type)), count(b.getMeshDataOrNull(type)));
@@ -180,7 +200,7 @@ public final class MeshCheck {
         }
         wrongTotal += wrong;
         quadsTotal += quads;
-        LOG.info(String.format("SWIFTBENCH mesh %-28s columns=%d buffers=%d quads=%d containers=%d WRONG=%d otherOrder=%d otherSort=%d | snapshot %.2f ms, original %.2f ms per column", name, chosen.size(), buffers, quads, entities, wrong, order, sorted, snapshot / 1e6 / Math.max(1, chosen.size()), original / 1e6 / Math.max(1, chosen.size())));
+        LOG.info(String.format("SWIFTBENCH mesh %-28s columns=%d buffers=%d quads=%d containers=%d WRONG=%d otherOrder=%d otherSort=%d outlines=%d->%d faces=%d->%d | snapshot %.2f ms, original %.2f ms per column", name, chosen.size(), buffers, quads, entities, wrong, order, sorted, linesBefore, linesNow, facesBefore, facesNow, snapshot / 1e6 / Math.max(1, chosen.size()), original / 1e6 / Math.max(1, chosen.size())));
     }
 
     private static void irisDrawing(boolean on) throws ReflectiveOperationException {

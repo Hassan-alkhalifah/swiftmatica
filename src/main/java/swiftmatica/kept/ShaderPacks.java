@@ -7,7 +7,7 @@ import net.fabricmc.loader.api.FabricLoader;
 import swiftmatica.Swiftmatica;
 
 /** Asks the Iris mod, when it is installed, whether a shader pack is on. */
-final class ShaderPacks {
+public final class ShaderPacks {
 
     private static final boolean INSTALLED = FabricLoader.getInstance().isModLoaded("iris");
     private static final MethodHandle IN_USE = INSTALLED ? find() : null;
@@ -15,7 +15,7 @@ final class ShaderPacks {
     private ShaderPacks() {
     }
 
-    static boolean inUse() {
+    public static boolean inUse() {
         if (!INSTALLED) {
             return false;
         }

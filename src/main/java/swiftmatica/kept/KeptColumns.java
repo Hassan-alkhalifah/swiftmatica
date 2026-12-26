@@ -5,28 +5,28 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.TreeMap;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 import net.minecraft.client.renderer.culling.Frustum;
-import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.ChunkPos;
 
 /** The kept models of one kind (containers or item frames), stored per chunk column. */
-final class KeptColumns<T> implements AutoCloseable {
+final class KeptColumns<T, M extends KeepableModels<T>> implements AutoCloseable {
 
-    /** Cells are one chunk wide and this many blocks high: small enough to skip off-screen ones, big enough for few draws. */
-    private static final int CELL_HEIGHT_BITS = 6;
     /** Columns nobody looked at for this long give their memory back. */
     private static final long UNUSED_NANOS = 60_000_000_000L;
+    private static final long BAKE_NANOS_PER_FRAME = 3_000_000L;
 
-    private static final class Column<T> {
+    private static final class Column<T, M> {
         private final ColumnKey key;
+        private final M models;
         private final List<KeptCell> cells;
         private final ImmutableList<T> others;
         private long lastUsed;
 
-        private Column(ColumnKey key, List<KeptCell> cells, ImmutableList<T> others) {
+        private Column(ColumnKey key, M models, List<KeptCell> cells, ImmutableList<T> others) {
             this.key = key;
+            this.models = models;
             this.cells = cells;
             this.others = others;
         }
@@ -36,21 +36,29 @@ final class KeptColumns<T> implements AutoCloseable {
         }
     }
 
-    private static final long BAKE_NANOS_PER_FRAME = 3_000_000L;
-
-    private final KeepableModels<T> models;
+    private final Supplier<M> factory;
     private final BakeBudget budget = new BakeBudget(BAKE_NANOS_PER_FRAME);
-    private final Map<Long, Column<T>> columns = new HashMap<>();
+    private final Map<Long, Column<T, M>> columns = new HashMap<>();
     private final List<KeptCell> onScreen = new ArrayList<>();
+    /** The column that is being made. Its turn ends when it is done, or when nobody looks at it any more. */
+    private ColumnBake<T, M> bake;
+    private long bakeChunk;
+    private boolean bakeWanted;
+    private M selected;
 
-    KeptColumns(KeepableModels<T> models) {
-        this.models = models;
+    KeptColumns(Supplier<M> factory) {
+        this.factory = factory;
     }
 
     /** Starts a new frame. */
     void begin(long now) {
+        deselect();
         budget.nextFrame();
         onScreen.clear();
+        if (!bakeWanted) {
+            stopBake();
+        }
+        bakeWanted = false;
         columns.values().removeIf(column -> {
             boolean unused = now - column.lastUsed > UNUSED_NANOS;
             if (unused) {
@@ -66,27 +74,37 @@ final class KeptColumns<T> implements AutoCloseable {
      */
     ImmutableList<T> select(ChunkPos chunk, ColumnKey key, ImmutableList<T> all, Predicate<T> inLayers, Frustum frustum,
             ModelCapture capture, long now) {
-        Column<T> column = columns.get(chunk.pack());
+        deselect();
+        Column<T, M> column = columns.get(chunk.pack());
         if (column == null || !column.key.equals(key)) {
-            if (!budget.mayStart()) {
+            Column<T, M> made = make(chunk, key, all, inLayers, capture);
+            if (made == null) {
                 return all;
             }
-            long start = System.nanoTime();
-            Column<T> baked = bake(chunk, key, all, inLayers, capture);
-            budget.spent(System.nanoTime() - start);
             if (column != null) {
                 column.close();
             }
-            columns.put(chunk.pack(), baked);
-            column = baked;
+            columns.put(chunk.pack(), made);
+            column = made;
         }
         column.lastUsed = now;
         for (KeptCell cell : column.cells) {
             if (frustum.isVisible(cell.bounds())) {
+                cell.markSpritesActive();
                 onScreen.add(cell);
             }
         }
+        selected = column.models;
         return column.others;
+    }
+
+    /** Litematica consumes each returned list before asking for the next column. */
+    M selected() {
+        return selected;
+    }
+
+    void deselect() {
+        selected = null;
     }
 
     List<KeptCell> onScreen() {
@@ -95,43 +113,48 @@ final class KeptColumns<T> implements AutoCloseable {
 
     @Override
     public void close() {
+        deselect();
+        stopBake();
         columns.values().forEach(Column::close);
         columns.clear();
         onScreen.clear();
     }
 
-    private Column<T> bake(ChunkPos chunk, ColumnKey key, ImmutableList<T> all, Predicate<T> inLayers, ModelCapture capture) {
-        Map<Integer, CellBuilder> builders = new TreeMap<>();
-        ImmutableList.Builder<T> others = ImmutableList.builder();
-        List<KeptCell> cells = new ArrayList<>();
+    /** @return the finished column, or null when it needs more time or another column has its turn */
+    private Column<T, M> make(ChunkPos chunk, ColumnKey key, ImmutableList<T> all, Predicate<T> inLayers, ModelCapture capture) {
+        if (bake != null && bakeChunk == chunk.pack() && !bake.key().equals(key)) {
+            // The other columns go first, or one that changes all the time would never let them have their turn.
+            stopBake();
+            return null;
+        }
+        if (bake != null && bakeChunk != chunk.pack()) {
+            return null;
+        }
+        bakeWanted = true;
+        if (!budget.mayStart()) {
+            return null;
+        }
+        if (bake == null) {
+            bake = new ColumnBake<>(key, factory.get(), chunk, all, inLayers);
+            bakeChunk = chunk.pack();
+        }
+        budget.start(System.nanoTime());
         try {
-            for (T object : all) {
-                if (inLayers.test(object) && !(models.canKeep(object) && add(object, chunk, builders, capture))) {
-                    others.add(object);
-                }
+            if (!bake.work(capture, () -> budget.mayGoOn(System.nanoTime()))) {
+                return null;
             }
-            for (CellBuilder builder : builders.values()) {
-                if (!builder.isEmpty()) {
-                    cells.add(builder.upload());
-                }
-            }
-            return new Column<>(key, List.copyOf(cells), others.build());
-        } catch (RuntimeException e) {
-            cells.forEach(KeptCell::close);
-            throw e;
+            Column<T, M> made = new Column<>(key, bake.models(), bake.upload(), bake.others());
+            stopBake();
+            return made;
         } finally {
-            builders.values().forEach(CellBuilder::close);
+            budget.stop(System.nanoTime());
         }
     }
 
-    private boolean add(T object, ChunkPos chunk, Map<Integer, CellBuilder> builders, ModelCapture capture) {
-        int level = models.position(object).getY() >> CELL_HEIGHT_BITS;
-        CellBuilder builder = builders.computeIfAbsent(level, y -> new CellBuilder(
-                new BlockPos(chunk.getMinBlockX(), y << CELL_HEIGHT_BITS, chunk.getMinBlockZ())));
-        boolean kept = capture.capture((pose, out) -> models.draw(object, builder.origin(), pose, out), builder);
-        if (kept) {
-            builder.include(models.bounds(object));
+    private void stopBake() {
+        if (bake != null) {
+            bake.close();
+            bake = null;
         }
-        return kept;
     }
 }

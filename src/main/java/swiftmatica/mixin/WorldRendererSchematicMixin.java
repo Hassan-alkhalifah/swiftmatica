@@ -17,6 +17,7 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.state.level.LevelRenderState;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.profiling.ProfilerFiller;
@@ -98,6 +99,15 @@ abstract class WorldRendererSchematicMixin {
             target = "Lfi/dy/masa/litematica/world/WorldSchematic;getEntitiesByChunk(IILjava/util/function/Predicate;)Lcom/google/common/collect/ImmutableList;"))
     private ImmutableList<Entity> swiftmatica$skipKeptFrames(ImmutableList<Entity> all, @Local ChunkPos chunk) {
         return KeptModels.framesLeft(chunk, all, swiftmatica$frustum);
+    }
+
+    /** Keep the normal visibility checks, entity order and submission with the current camera. */
+    @WrapOperation(method = "prepareEntities", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/renderer/entity/EntityRenderDispatcher;extractEntity(Lnet/minecraft/world/entity/Entity;F)Lnet/minecraft/client/renderer/entity/state/EntityRenderState;"))
+    private EntityRenderState swiftmatica$reuseFrame(EntityRenderDispatcher dispatcher, Entity entity, float partialTick,
+            Operation<EntityRenderState> original) {
+        EntityRenderState state = KeptModels.frameState(entity, partialTick);
+        return state != null ? state : original.call(dispatcher, entity, partialTick);
     }
 
     @ModifyExpressionValue(method = "prepareBlockEntities", at = @At(value = "INVOKE",

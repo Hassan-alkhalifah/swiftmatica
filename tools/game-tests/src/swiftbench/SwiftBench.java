@@ -3,6 +3,7 @@ package swiftbench;
 import fi.dy.masa.litematica.data.DataManager;
 import fi.dy.masa.litematica.data.SchematicHolder;
 import fi.dy.masa.litematica.render.schematic.EditStress;
+import fi.dy.masa.litematica.render.schematic.ColumnLog;
 import fi.dy.masa.litematica.render.schematic.MeshCheck;
 import fi.dy.masa.litematica.schematic.LitematicaSchematic;
 import fi.dy.masa.litematica.schematic.placement.SchematicPlacement;
@@ -52,6 +53,8 @@ public final class SwiftBench implements ClientModInitializer {
     public static void onFrame() {
         long now = System.nanoTime();
         if (QueueCheck.ON && loadAt > 0 && !done) QueueCheck.frame((now - loadAt) / 1e9, now - lastFrame);
+        if (LoadClicks.ON) LoadClicks.frame(now - lastFrame);
+        if (ColumnLog.ON && loadAt > 0 && !done) ColumnLog.frame((now - loadAt) / 1e9);
         if (lastFrame != 0 && idleFrom > 0 && !done) {
             frames.add(new long[] {now, now - lastFrame});
         }
@@ -82,7 +85,7 @@ public final class SwiftBench implements ClientModInitializer {
         if (done || mc.player == null) {
             return;
         }
-        if (ticksInWorld == SETTLE_TICKS - 101 && waitedForUpgrade < MAX_UPGRADE_TICKS && upgradeIsRunning()) {
+        if (!LoadClicks.ON && ticksInWorld == SETTLE_TICKS - 101 && waitedForUpgrade < MAX_UPGRADE_TICKS && upgradeIsRunning()) {
             waitedForUpgrade++;
             return;
         }
@@ -111,6 +114,14 @@ public final class SwiftBench implements ClientModInitializer {
         if (ticksInWorld == 60 && Tour.ZOO) {
             var server = mc.getSingleplayerServer();
             server.execute(() -> Tour.buildZoo(server));
+        }
+        if (LoadClicks.ON) {
+            // Early, so that the background upgrade of the file is still running unless it was switched off.
+            if (ticksInWorld >= 40 && LoadClicks.tick(mc)) {
+                LOG.info("SWIFTBENCH DONE");
+                done = true;
+            }
+            return;
         }
         long now = System.nanoTime();
         if (loadAt > 0) {
@@ -147,6 +158,7 @@ public final class SwiftBench implements ClientModInitializer {
             sampler = Sampler.start(Thread.currentThread());
         } else if (ticksInWorld == SETTLE_TICKS && !VideoFlight.ON) {
             LOG.info("SWIFTPROF loadAt {}", java.time.Instant.now());
+            if (SlowFrames.ON) SlowFrames.watch(Thread.currentThread());
             load(mc);
         } else if (loadAt > 0 && now - loadAt > AFTER_NS && !EditStress.ON && !MeshCheck.ON) {
             report();
@@ -203,6 +215,7 @@ public final class SwiftBench implements ClientModInitializer {
         try {
             Class<?> c = Class.forName("swiftmatica.kept.KeptModels");
             StringBuilder out = new StringBuilder();
+            java.util.Map<String, Integer> leftOver = new java.util.TreeMap<>();
             for (String name : new String[] {"containers", "frames"}) {
                 java.lang.reflect.Field f = c.getDeclaredField(name);
                 f.setAccessible(true);
@@ -212,6 +225,10 @@ public final class SwiftBench implements ClientModInitializer {
                 java.util.Map<?, ?> columns = (java.util.Map<?, ?>) field(store, "columns");
                 for (Object column : columns.values()) {
                     others += ((java.util.Collection<?>) field(column, "others")).size();
+                    for (Object left : (java.util.Collection<?>) field(column, "others")) {
+                        leftOver.merge(left instanceof net.minecraft.world.entity.decoration.ItemFrame frame
+                                ? frame.getItem().getItem().toString() + (frame.getItem().hasFoil() ? "*" : "") : left.getClass().getSimpleName(), 1, Integer::sum);
+                    }
                     for (Object cell : (java.util.Collection<?>) field(column, "cells")) {
                         cells++;
                         for (Object part : (java.util.Collection<?>) field(cell, "parts")) { parts++; indices += (Integer) field(part, "indexCount"); }
@@ -219,7 +236,7 @@ public final class SwiftBench implements ClientModInitializer {
                 }
                 out.append(String.format("%s: columns=%d cells=%d parts=%d quads=%d notKept=%d onScreenCells=%d; ", name, columns.size(), cells, parts, indices / 6, others, ((java.util.Collection<?>) field(store, "onScreen")).size()));
             }
-            return out.toString();
+            return out + "left over: " + leftOver;
         } catch (ClassNotFoundException e) {
             return "not in this version";
         } catch (ReflectiveOperationException | RuntimeException e) {
@@ -297,6 +314,11 @@ public final class SwiftBench implements ClientModInitializer {
             perSecond.append(bucket.length).append("fps/").append(max).append("ms ");
         }
         LOG.info("SWIFTBENCH perSecond(fps/maxFrame) {}", perSecond.toString().trim());
+        // The time is when the frame ended, counted from the end of loading.
+        LOG.info("SWIFTBENCH slowest frames {}", frames.stream().filter(f -> f[0] > loadAt && f[0] < loadAt + 4_000_000_000L)
+                .sorted((f, g) -> Long.compare(g[1], f[1])).limit(14).sorted((f, g) -> Long.compare(f[0], g[0]))
+                .map(f -> f[1] / 1_000_000 + "ms at " + (f[0] - loadAt) / 1_000_000).toList());
+        if (SlowFrames.ON) SlowFrames.report(frames, loadAt);
         LOG.info("SWIFTBENCH pendingMeshes(waiting+queued) {}", pending.toString().trim());
         LOG.info("SWIFTBENCH prepare containers: {} | entities: {}", phase(0), phase(1));
         LOG.info("SWIFTBENCH kept {}", kept);

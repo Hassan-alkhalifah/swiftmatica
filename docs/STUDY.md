@@ -2,7 +2,8 @@
 
 **Short answer.** In the test build, Litematica 0.29.2 froze the game for 3 seconds while loading and dropped to 52 FPS facing the
 storage. With Swiftmatica 2.0 the longest frame after loading was 74 to 91 ms, and the same view ran at 197 to 252 FPS. The picture
-stays the same, apart from two small differences listed below.
+stays the same, apart from two small differences listed below. Version 2.2 more than doubled the FPS of 2.1: 457 instead of 183 in the
+test at 1920 × 1080 (see [Version 2.2](#version-22)).
 
 ## The test
 
@@ -87,6 +88,71 @@ some of them wrong. 0.29.2 only does that for builds from before 1.20. With 0.29
 or newer and leaves older ones alone. The converted test files have the same content with both versions, apart from the empty entries
 that 0.29.1 keeps for beds. With the step left on, the safety check refused the test files with redstone and walls.
 
+## Version 2.2
+
+Version 2.2 is about the overlay (the coloured boxes and lines over blocks that are missing or wrong) and about the moment of loading.
+Same build and scene, this time with 41 other client mods, resource packs and a window of 1920 × 1080, on Minecraft 26.4.1 with
+Litematica 0.30.2, on 2026-12-26:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/speed-2.2-dark.svg">
+  <img alt="Facing the storage: Litematica alone 53 FPS, version 2.1 183 FPS, version 2.2 457 FPS. Longest frame: 3,404 ms, 67 ms and 69 ms." src="images/speed-2.2-light.svg">
+</picture>
+
+| | Litematica alone | Version 2.1 | Version 2.2 |
+|---|---|---|---|
+| Runs | 3 | 3 | 3 |
+| FPS facing the storage | 53 to 55 | 178 to 186 | 393 to 471 |
+| Slowest 1% of frames there | 27.7 to 29.3 ms | 7.4 to 9.4 ms | 4.2 to 5.0 ms |
+| FPS while turning | 216 to 238 | 281 to 307 | 420 to 441 |
+| FPS in the first second | 5 to 6 | 50 to 52 | 62 to 68 |
+| Longest frame after loading | 3,353 to 3,490 ms | 66 to 102 ms | 69 to 106 ms |
+| Preparing item frames, per frame | 2.89 to 3.09 ms | 0.32 to 0.34 ms | 0.09 to 0.11 ms |
+| Click on Load with a file from an older game version, not converted yet (1 run each) | The game stands still for 2.9 to 3.8 s | 4.6 s | 0.08 s; the build appears 6.5 s after the click |
+
+The numbers per run are in [`data/speed-2.2.csv`](data/speed-2.2.csv). With only 13 other mods, one run each: 197 FPS with 2.1 and 714 FPS with 2.2 facing the storage. The
+graphics card was 88% busy with 2.1 and 68% with 2.2, although it drew more than three times as many frames.
+
+On Minecraft 26.3 with about 40 other mods, one run each:
+
+| FPS facing the storage | Version 2.1.1 | Version 2.2 |
+|---|---|---|
+| Litematica 0.29.2 | 251 | 416 |
+| Litematica 0.29.1 | 265 | 415 |
+
+**What changed**
+
+| Work | Version 2.1 | Version 2.2 |
+|---|---|---|
+| Reading the file after a click on Load | Inside the click. A file that was not converted yet stopped the game for seconds | On a background thread. The build appears where you stood when you clicked |
+| Outlines of the overlay | Every block has its own 12 lines | Lines on the same edge are drawn once, and lines in a row become one. In the test build 2.85 million lines became 0.55 million |
+| Sides of the overlay | One face for each side of each block | Faces of one colour next to each other become one, up to 16 × 16 blocks: 1.01 million became 0.37 million |
+| Drawing | A new start for every part of the build | All parts in one go |
+| Item frames | Frames with glass, ice, enchanted items or moving textures were built again every frame | Moving textures are kept too. For the others the preparation is done once, and only the drawing is left |
+| First seconds | Shaders and code were prepared when the first build appeared | Prepared one small step at a time after joining a world. Chests and item frames are built for at most 3 ms per frame and kind |
+
+**Two faults of Litematica 0.30.2 are gone with it.** Its outlines have a small notch in every line, because the corners of the lines are
+joined in the order for squares, so far lines look dashed. And its coloured sides lie so close to the blocks that strips of
+them go missing at some angles. Swiftmatica draws whole lines and puts the overlay 16 of the smallest depth steps in front of the blocks.
+
+**With Litematica 0.29.1** the overlay is not joined. Its outlines are real lines of one pixel, and joined ones lost pixels in the picture check.
+
+**Checks of 2.2**
+
+| Check | Result |
+|---|---|
+| Unit tests | 140 of 140 on 26.4.1; 148 of 148 on 26.3, with Litematica 0.29.1 and with 0.29.2 |
+| Block meshes against Litematica's own, 24 settings, on 26.4.1, on 26.3, and on 26.3 with Litematica 0.29.1 | 17.7, 17.7 and 11.4 million faces, no wrong buffer. Joined lines and faces are taken apart again and must cover the same places with the same colours in the same order |
+| Pictures from 24 places inside the build and after 12 changes of the placement, old drawing against new | The same, apart from the wanted differences: far chests, whole lines, no missing strips |
+| The same with Litematica 0.29.1 | The same, apart from far chests and the sides of items in far frames, which More Culling leaves out |
+| New textures, and a shader pack switched on and off | The same picture as before |
+| The buttons of the load menu, 7 cases (pressed twice, menu closed, player walks away, broken file and others) | The right result in all of them. One is the material list of a file with an unknown block: with Litematica 0.30.2 alone, or with 2.1.1, it ends the game |
+| Going to the Nether while a file is being read | The build does not appear in the wrong world, and the player is told why |
+| 16 minutes on a server on the same PC (26.3) | 9 rounds of flying, building, moving the placement and visiting the Nether, with 2 rejoins: no error, the FPS did not fall, and the Java memory stayed between 505 and 553 MB |
+
+**Not done.** Builds that are already placed when you join a world are still read before the game goes on; converted files make that short.
+The build is still made in columns of the full height.
+
 ## Mistakes in the earlier versions, fixed in 2.1
 
 **Lost blocks.** Litematica reads every block it does not know as air. When an old build had blocks from a missing mod, 1.0.0 and 2.0.0
@@ -144,7 +210,8 @@ in the test before the fix, none after it.
 ## Limits of this study
 
 - **One PC, one build, one view.** Builds with few chests and item frames gain less.
-- **Small window.** At 854 × 480 the graphics card has little to do. In full screen the FPS will be lower and the gain can be smaller.
+- **Small window.** The numbers for 1.0 to 2.1.1 come from a window of 854 × 480, where the graphics card has little to do. Those for 2.2 come from
+  1920 × 1080.
 - **Few runs.** Two to four per version. Litematica alone loaded the original file; 1.0 and 2.0 loaded the file that the mod had
   already converted.
 - **The speed numbers above are from single player.** On a server on the same PC, version 2.1.1 for Minecraft 26.3 ran for one hour (36 rounds

@@ -42,6 +42,7 @@ final class ColumnBuilder {
                 buildBlock(pos);
             }
         }
+        overlays.finish();
         output.finish(input, visibility);
     }
 

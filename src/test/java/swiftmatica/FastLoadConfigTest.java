@@ -33,8 +33,8 @@ class FastLoadConfigTest {
         FastLoadConfig config = FastLoadConfig.parse(props(
                 "upgradeOldSchematics", " FALSE ", "keepBackups", "false",
                 "scanIntervalSeconds", "30", "renderBudgetMs", " 0", "optimizeDrawing", "False",
-                "keepModels", "FALSE", "backgroundMeshing", "false")).config();
-        assertEquals(new FastLoadConfig(false, false, 30, 0, false, false, false), config);
+                "keepModels", "FALSE", "backgroundMeshing", "false", "backgroundLoading", "false")).config();
+        assertEquals(new FastLoadConfig(false, false, 30, 0, false, false, false, false), config);
     }
 
     @Test
@@ -68,22 +68,22 @@ class FastLoadConfigTest {
     @Test
     @DisplayName("the constructor rejects values the parser would never produce")
     void constructor_outOfRange_throws() {
-        assertThrows(IllegalArgumentException.class, () -> new FastLoadConfig(true, true, 0, 4, true, true, true));
-        assertThrows(IllegalArgumentException.class, () -> new FastLoadConfig(true, true, 5, 51, true, true, true));
-        assertThrows(IllegalArgumentException.class, () -> new FastLoadConfig(true, true, 5, -1, true, true, true));
+        assertThrows(IllegalArgumentException.class, () -> new FastLoadConfig(true, true, 0, 4, true, true, true, true));
+        assertThrows(IllegalArgumentException.class, () -> new FastLoadConfig(true, true, 5, 51, true, true, true, true));
+        assertThrows(IllegalArgumentException.class, () -> new FastLoadConfig(true, true, 5, -1, true, true, true, true));
     }
 
     @Test
     @DisplayName("budget is converted to nanoseconds; 0 stays 0 (off)")
     void renderBudgetNanos_converts() {
         assertEquals(4_000_000L, FastLoadConfig.DEFAULTS.renderBudgetNanos());
-        assertEquals(0L, new FastLoadConfig(true, true, 5, 0, true, true, true).renderBudgetNanos());
+        assertEquals(0L, new FastLoadConfig(true, true, 5, 0, true, true, true, true).renderBudgetNanos());
     }
 
     @Test
     @DisplayName("writing and reading the settings gives the same values")
     void toProperties_roundTrips() {
-        FastLoadConfig original = new FastLoadConfig(false, true, 12, 7, true, false, true);
+        FastLoadConfig original = new FastLoadConfig(false, true, 12, 7, true, false, true, false);
         FastLoadConfig.ParseResult result = FastLoadConfig.parse(original.toProperties());
         assertEquals(original, result.config());
         assertTrue(result.warnings().isEmpty());

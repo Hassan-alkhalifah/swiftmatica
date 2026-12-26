@@ -129,6 +129,9 @@ final class SchematicUpgrader implements Runnable {
             waitingForWorld.put(file, stamp);
             return;
         }
+        if (outcome == Outcome.BUSY) {
+            return;
+        }
         if (outcome == Outcome.RETRY_LATER && failures.merge(file, 1, Integer::sum) < MAX_FAILURES_PER_FILE) {
             return;
         }
@@ -150,7 +153,7 @@ final class SchematicUpgrader implements Runnable {
         }
     }
 
-    enum Outcome { DONE, RETRY_LATER, NEEDS_WORLD }
+    enum Outcome { DONE, RETRY_LATER, NEEDS_WORLD, BUSY }
 
     private Outcome process(Path base, Path file, FileStamp stamp) {
         CompoundData original = DataFileUtils.readCompoundDataFromNbtFile(file);
@@ -168,7 +171,16 @@ final class SchematicUpgrader implements Runnable {
         if (UpgradeDecision.needsWorld(dataVersion) && !inWorld.getAsBoolean()) {
             return Outcome.NEEDS_WORLD;
         }
-        return upgrade(base, file, stamp, original, dataVersion);
+        // The player is loading this file right now. Two threads converting it would only slow each other down.
+        if (!BusyFiles.tryClaim(file)) {
+            return Outcome.BUSY;
+        }
+        try {
+            return upgrade(base, file, stamp, original, dataVersion);
+        } finally {
+            BusyFiles.release(file);
+            Thread.currentThread().setPriority(Thread.MIN_PRIORITY);
+        }
     }
 
     private Outcome upgrade(Path base, Path file, FileStamp stamp, CompoundData original, int oldDataVersion) {

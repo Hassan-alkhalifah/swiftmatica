@@ -3,7 +3,8 @@
 usage: run_game.py <label> <budget in ms, or - to leave Swiftmatica out> [-Dswiftbench.option=value ...]
 Settings, as environment variables or in build.local.json: MODS_DIR (a CurseForge profile's mods folder), TEST_WORLD (a saved
 world), TEST_BUILD (a .litematic file). Per run: MOD_JAR, MOD_EXTRA ("name=value,..." for swiftmatica.properties), GAME_DIR,
-SHADER (a shader pack .zip, needs Iris), WINDOW (such as 1920x1080).
+SHADER (a shader pack .zip, needs Iris), WINDOW (such as 1920x1080), LITEMATICA_SET (Litematica settings to change, such as
+"Visuals.enableSchematicOverlay=false,Visuals.schematicOverlayEnableSides=false").
 MAIN_MENU=1 stays in the main menu and waits for the background upgrade of TEST_BUILD, which must be from an older game version.
 """
 import json
@@ -52,6 +53,11 @@ def prepare(game: Path, budget: str) -> None:
     settings = game / "config/litematica.json"
     data = json.loads(settings.read_text(encoding="utf-8"))
     data["Generic"]["renderThreadNoTimeout"] = True
+    for item in filter(None, os.environ.get("LITEMATICA_SET", "").split(",")):
+        name, value = item.split("=")
+        group, key = name.split(".")
+        old = data[group][key]
+        data[group][key] = old | {"enabled": json.loads(value)} if isinstance(old, dict) else json.loads(value)
     settings.write_text(json.dumps(data), encoding="utf-8")
     use_shader_pack(game, os.environ.get("SHADER", ""))
     if budget != "-":

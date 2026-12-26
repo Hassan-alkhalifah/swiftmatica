@@ -20,12 +20,14 @@ final class FastLoadConfigFile {
             "scanIntervalSeconds: how often to look for new or changed schematic files. 1-3600",
             "renderBudgetMs: most time per frame Litematica may spend building schematic meshes. 1-50,",
             "  or 0 to leave Litematica's own renderThreadNoTimeout setting in charge.",
-            "optimizeDrawing: skip off-screen chests and look up item frames faster while drawing a build. It looks the",
-            "  same; set it to false only if parts of a schematic go missing. true/false",
+            "optimizeDrawing: draw all parts of a build in one go, skip off-screen chests and look up item frames faster.",
+            "  It looks the same; set it to false only if parts of a schematic go missing. true/false",
             "keepModels: build the schematic's chests, shulker boxes and item frames once and keep them on the graphics card,",
             "  instead of building them again every frame. Set it to false if they ever look wrong. true/false",
             "backgroundMeshing: build the schematic's block meshes on background threads instead of in the game's own frame.",
-            "  Set it to false if blocks of a schematic ever go missing. true/false");
+            "  Set it to false if blocks of a schematic ever go missing. true/false",
+            "backgroundLoading: read the file on a background thread after a click in the load menu, so the game keeps",
+            "  running until the build is ready. true/false");
 
     private FastLoadConfigFile() {
     }
