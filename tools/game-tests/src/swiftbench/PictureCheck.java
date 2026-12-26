@@ -25,7 +25,7 @@ final class PictureCheck {
     private static java.util.List<Tour.Stop> stops = java.util.List.of();
     private static int views = VIEWS;
 
-    static double seconds() { return 24 * SHOTS.length * SECONDS_PER_SHOT + 1; }
+    static double seconds() { return (Tour.SCENE.equals("level") ? 10 : 24) * SHOTS.length * SECONDS_PER_SHOT + 1; }
 
     static void frame(Minecraft mc, double sec, float startYaw) {
         if (!prepared) {
