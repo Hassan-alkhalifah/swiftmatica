@@ -135,6 +135,11 @@ On Minecraft 26.3 with about 40 other mods, one run each:
 joined in the order for squares, so far lines look dashed. And its coloured sides lie so close to the blocks that strips of
 them go missing at some angles. Swiftmatica draws whole lines and puts the overlay 16 of the smallest depth steps in front of the blocks.
 
+**Correction, version 2.2.1.** The lines of 2.2.0 were not whole everywhere. On floors and slopes seen at a flat angle, the nearer half of a
+line lay behind the surface, so lines of one pixel lost up to every other stretch. A player saw it on a server; the picture check had missed it,
+because it only compared with Litematica, which has the same fault. Now each half of a line gets the depth of the surface it lies on. In six
+such views, 2.2.1 shows 16 to 27% more outline pixels than 2.2.0. The speed did not change measurably (3 runs each).
+
 **With Litematica 0.29.1** the overlay is not joined. Its outlines are real lines of one pixel, and joined ones lost pixels in the picture check.
 
 **Checks of 2.2**

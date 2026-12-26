@@ -13,6 +13,7 @@ python tools/game-tests/compare_pictures.py changes              # old drawing a
 python tools/game-tests/run_game.py mesh 4 -Dswiftbench.mesh=true -Dswiftbench.share=1/1
 python tools/game-tests/run_game.py edits 4 -Dswiftbench.stress=true
 python tools/game-tests/run_game.py queue 4 -Dswiftbench.queue=true
+python tools/game-tests/run_game.py level 4 -Dswiftbench.pic=true -Dswiftbench.scene=level -Dswiftbench.flip=both -Dswiftbench.shotSeconds=1.7
 python tools/game-tests/run_game.py click 4 -Dswiftbench.click=true
 python tools/game-tests/run_game.py inside 4 -Dswiftbench.pic=true -Dswiftbench.scene=lines -Dswiftbench.flip=both
 MAIN_MENU=1 python tools/game-tests/run_game.py menu 4            # does the upgrade work before a world is joined?
@@ -27,6 +28,7 @@ MAIN_MENU=1 python tools/game-tests/run_game.py menu 4            # does the upg
 | `VideoFlight` | `video` | Nothing: the same camera flight in every run, for recording a video |
 | `Changes` | `changes` | The same picture after layers, moving, rotating, mirroring, placing and removing blocks |
 | `PictureCheck` | `pic` | The same picture from 24 places inside the build (with `scene=lines`), old drawing against new drawing |
+| `PictureCheck` | `pic`, `scene=level` | Floors and slopes at a flat angle, where outlines must stay whole lines |
 | `LoadClicks` | `click` | Presses the real buttons of the load menu: how long the game stands still, and whether the right thing comes out |
 | `SlowFrames` | `slowFrames` | Nothing: prints what the game was doing in frames that took too long |
 | `ColumnLog` | `columns` | Nothing: prints when the picture or the blocks of a chunk column are replaced (from second `columnsFrom` on) |

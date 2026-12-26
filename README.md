@@ -29,8 +29,8 @@ other mods. The [study](docs/STUDY.md) has all numbers, the differences between 
 
    | Minecraft | File | Litematica | MaLiLib |
    |---|---|---|---|
-   | 26.4.1 (26.4 is allowed, but not tested) | `swiftmatica-2.2.0+mc26.4.1.jar` | 0.30.2 or a newer 0.30 | 0.31.1 or a newer 0.31 |
-   | 26.3 | `swiftmatica-2.2.0+mc26.3.jar` | 0.29.1 or a newer 0.29 | 0.30.2 or a newer 0.30 |
+   | 26.4.1 (26.4 is allowed, but not tested) | `swiftmatica-2.2.1+mc26.4.1.jar` | 0.30.2 or a newer 0.30 | 0.31.1 or a newer 0.31 |
+   | 26.3 | `swiftmatica-2.2.1+mc26.3.jar` | 0.29.1 or a newer 0.29 | 0.30.2 or a newer 0.30 |
 
 2. Download it from [Releases](https://github.com/Hassan-alkhalifah/swiftmatica/releases) and put it into your `mods` folder.
 3. If your builds come from an older game version, wait about 15 seconds on the title screen after the first start.
@@ -80,6 +80,8 @@ This compiles the mod, runs the unit tests and writes the jar to `build/libs`.
 
 ## Versions
 
+- **2.2.1** Outlines on floors and slopes are whole lines now. Seen at a flat angle, up to half of each line was missing. Litematica
+  alone has this fault too. With Litematica 0.29.1 nothing changes here.
 - **2.2.0** Much faster near big builds: 457 instead of 183 FPS in the test above.
   - The file is read in the background after a click on Load, also when it was not converted yet.
   - The outlines and coloured faces of the overlay are joined, and all parts of a build are drawn in one go.

@@ -53,6 +53,19 @@ final class Tour {
             }
             return stops;
         }
+        if (SCENE.equals("level")) {
+            // Floors and slopes seen at a flat angle, where the ground can hide the nearer half of an outline.
+            // Each row: place in the build (x, y, z), yaw, pitch. The first is where the fault was seen on a server.
+            double[][] places = {{73.332, 26.365, 47.332, 94.4, 5.7}, {33.4, 9, -45, -3.3, -12}, {33.4, 40, -30, -3.3, 8},
+                    {73.3, 14, 47.3, 94.4, 4}, {47, 30, 47, 45, 20}, {47, 18, 20, 0, 9}, {16.792, 27.762, 48.212, 87.702, 4.233}, {19.582, 27.969, 48.100, 87.702, 4.233}, {26.558, 28.486, 47.820, 87.702, 4.233}, {17.0, 29.0, 46.0, 46.22, 22}};
+            for (int i = 0; i < places.length; i++) {
+                double[] at = places[i];
+                double yaw = Math.toRadians(at[3]), pitch = Math.toRadians(at[4]);
+                Vec3 eye = Vec3.atLowerCornerOf(SwiftBench.placedAt).add(at[0], at[1], at[2]);
+                stops.add(new Stop("level-" + i, eye, eye.add(-Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch))));
+            }
+            return stops;
+        }
         var world = SchematicWorldHandler.getSchematicWorld();
         Set<String> seen = new HashSet<>();
         int frames = 0, chests = 0;
