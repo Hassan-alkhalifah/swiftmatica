@@ -40,6 +40,19 @@ final class Tour {
             }
             return stops;
         }
+        if (SCENE.equals("lines")) {
+            // Inside the build, where outlines pass right through the camera, run level with it or are seen from their end.
+            var random = new java.util.Random(Long.getLong("swiftbench.seed", 1));
+            double[] pitches = {0, 0.4, -0.7, 3, -12, 30, -60, 89};
+            for (int i = 0; i < 24; i++) {
+                double yaw = i % 3 == 0 ? Math.PI / 2 * random.nextInt(4) + 0.002 * random.nextInt(4) : random.nextDouble() * 2 * Math.PI;
+                double pitch = Math.toRadians(pitches[i % pitches.length]);
+                double height = random.nextInt(22) + (i % 2 == 0 ? 0 : random.nextDouble());
+                Vec3 eye = new Vec3(8 + random.nextInt(80) + (i % 4 == 0 ? 0 : random.nextDouble()), y0() + 1 + height, 8 + random.nextInt(80) + random.nextDouble());
+                stops.add(new Stop("lines-" + i, eye, eye.add(-Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch))));
+            }
+            return stops;
+        }
         var world = SchematicWorldHandler.getSchematicWorld();
         Set<String> seen = new HashSet<>();
         int frames = 0, chests = 0;

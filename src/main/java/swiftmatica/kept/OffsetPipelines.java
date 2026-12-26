@@ -1,20 +1,15 @@
 package swiftmatica.kept;
 
-import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
-import com.mojang.renderpearl.api.pipeline.ShaderType;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
-import java.util.EnumMap;
-import java.util.IdentityHashMap;
 import java.util.Map;
-import java.util.Optional;
 import net.minecraft.client.renderer.rendertype.LayeringTransform;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.TextureTransform;
 import net.minecraft.resources.Identifier;
 import swiftmatica.Swiftmatica;
+import swiftmatica.draw.PipelineCopies;
 import swiftmatica.mixin.RenderSetupAccessor;
 import swiftmatica.mixin.RenderTypeAccessor;
 
@@ -24,47 +19,35 @@ import swiftmatica.mixin.RenderTypeAccessor;
  */
 final class OffsetPipelines {
 
-    private static final Map<Identifier, Identifier> OFFSET_SHADERS = Map.of(
+    private static final PipelineCopies COPIES = new PipelineCopies(Map.of(
             Identifier.withDefaultNamespace("core/entity"), Identifier.fromNamespaceAndPath(Swiftmatica.MOD_ID, "core/entity"),
-            Identifier.withDefaultNamespace("core/item"), Identifier.fromNamespaceAndPath(Swiftmatica.MOD_ID, "core/item"));
-
-    private static final Map<RenderPipeline, RenderPipeline> COPIES = new IdentityHashMap<>();
+            Identifier.withDefaultNamespace("core/item"), Identifier.fromNamespaceAndPath(Swiftmatica.MOD_ID, "core/item")));
 
     private OffsetPipelines() {
     }
 
-    /** Only solid models with a still texture can be kept; blended ones need sorting by distance every frame. */
+    /** Only solid models with fixed texture coordinates can be kept; blended ones need sorting by distance every frame. */
     static boolean supports(RenderType type) {
         return type.primitiveTopology() == PrimitiveTopology.QUADS && !type.hasBlending() && !type.sortOnUpload()
                 && type.canConsolidateConsecutiveGeometry()
-                && setup(type).swiftmatica$textureTransform() == TextureTransform.DEFAULT_TEXTURING
-                && OFFSET_SHADERS.containsKey(type.pipeline().getShaders().get(ShaderType.VERTEX));
+                && defaultTexturing(type)
+                && COPIES.supports(type.pipeline());
+    }
+
+    static boolean defaultTexturing(RenderType type) {
+        return setup(type).swiftmatica$textureTransform() == TextureTransform.DEFAULT_TEXTURING;
     }
 
     static LayeringTransform layering(RenderType type) {
         return setup(type).swiftmatica$layeringTransform();
     }
 
-    static RenderPipeline withOffset(RenderPipeline original) {
-        return COPIES.computeIfAbsent(original, OffsetPipelines::copy);
+    static RenderPipeline withOffset(RenderType type) {
+        return COPIES.of(type.pipeline());
     }
 
     private static RenderSetupAccessor setup(RenderType type) {
         RenderSetup setup = ((RenderTypeAccessor) type).swiftmatica$state();
         return (RenderSetupAccessor) (Object) setup;
-    }
-
-    private static RenderPipeline copy(RenderPipeline original) {
-        Map<ShaderType, Identifier> shaders = new EnumMap<>(original.getShaders());
-        shaders.computeIfPresent(ShaderType.VERTEX, (type, id) -> OFFSET_SHADERS.get(id));
-        ColorTargetState[] targets = original.getColorTargetStates().toArray(ColorTargetState[]::new);
-        VertexFormat[] formats = original.getVertexFormatBindings().toArray(VertexFormat[]::new);
-        RenderPipeline.Snippet everything = new RenderPipeline.Snippet(shaders, Optional.of(original.getShaderDefines()),
-                Optional.of(original.getBindGroupLayouts()), targets, targets.length,
-                Optional.ofNullable(original.getDepthStencilState()), Optional.of(original.getPolygonMode()),
-                Optional.of(original.isCull()), formats, Optional.of(original.getPrimitiveTopology()), original.pushConstantSize());
-        return RenderPipeline.builder(everything)
-                .withLocation(Identifier.fromNamespaceAndPath(Swiftmatica.MOD_ID, original.getLocation().getPath()))
-                .build();
     }
 }

@@ -11,18 +11,29 @@ import net.fabricmc.fabric.api.client.rendering.v1.FabricOrderedSubmitNodeCollec
 import net.fabricmc.fabric.api.client.rendering.v1.FeatureRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.InvalidateRenderStateCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.SubmitRenderPhases;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
+import net.minecraft.client.renderer.entity.state.ItemFrameRenderState;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.decoration.ItemFrame;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import swiftmatica.Swiftmatica;
+import swiftmatica.draw.WarmUp;
 
 /**
  * Litematica builds every chest and item frame of a schematic again for every single frame. They never move, so this builds
@@ -31,9 +42,11 @@ import swiftmatica.Swiftmatica;
  */
 public final class KeptModels {
 
+    private static final boolean DYNAMIC_LIGHTS = FabricLoader.getInstance().isModLoaded("lambdynlights");
+
     private static ModelCapture capture;
-    private static KeptColumns<BlockEntity> containers;
-    private static KeptColumns<Entity> frames;
+    private static KeptColumns<BlockEntity, KeepableModels.Containers> containers;
+    private static KeptColumns<Entity, ItemFrames> frames;
     private static boolean broken;
 
     private KeptModels() {
@@ -45,13 +58,53 @@ public final class KeptModels {
         InvalidateRenderStateCallback.EVENT.register(KeptModels::clear);
     }
 
+    /** Keeps one chest and one item frame that nobody sees, which loads everything the first schematic needs. */
+    public static List<Runnable> warmUp(ClientLevel level) {
+        if (!usable()) {
+            return List.of();
+        }
+        Minecraft mc = Minecraft.getInstance();
+        return List.of(() -> {
+            ChestBlockEntity chest = new ChestBlockEntity(BlockPos.ZERO, Blocks.CHEST.defaultBlockState());
+            chest.setLevel(level);
+            keepUnseen(new KeepableModels.Containers(mc.getBlockEntityRenderDispatcher()), chest);
+        }, () -> keepUnseen(Items.STONE, level), () -> keepUnseen(Items.SHULKER_BOX, level));
+    }
+
+    private static void keepUnseen(Item item, ClientLevel level) {
+        Minecraft mc = Minecraft.getInstance();
+        ItemFrame frame = new ItemFrame(level, BlockPos.ZERO, Direction.NORTH);
+        // It never enters the world, but its renderer asks for the number that entities get there.
+        frame.setId(Integer.MIN_VALUE);
+        frame.setItem(new ItemStack(item), false);
+        EntityRenderDispatcher dispatcher = mc.getEntityRenderDispatcher();
+        // The game knows a camera only while it draws a frame.
+        dispatcher.prepare(mc.gameRenderer.mainCamera(), mc.player);
+        try {
+            keepUnseen(new ItemFrames(dispatcher), frame);
+        } finally {
+            dispatcher.resetCamera();
+        }
+    }
+
+    private static <T> void keepUnseen(KeepableModels<T> models, T object) {
+        try (CellBuilder cell = new CellBuilder(BlockPos.ZERO)) {
+            if (models.canKeep(object) && models.capture(object, cell, capture())) {
+                cell.include(models.bounds(object));
+                try (KeptCell kept = cell.upload()) {
+                    kept.parts().forEach(part -> WarmUp.compile(OffsetPipelines.withOffset(part.type())));
+                }
+            }
+        }
+    }
+
     public static void beginContainers(BlockEntityRenderDispatcher dispatcher) {
         if (broken) {
             clear();
             return;
         }
         if (containers == null) {
-            containers = new KeptColumns<>(new KeepableModels.Containers(dispatcher));
+            containers = new KeptColumns<>(() -> new KeepableModels.Containers(dispatcher));
         }
         containers.begin(System.nanoTime());
     }
@@ -62,7 +115,7 @@ public final class KeptModels {
             return;
         }
         if (frames == null) {
-            frames = new KeptColumns<>(new KeepableModels.ItemFrames(dispatcher));
+            frames = new KeptColumns<>(() -> new ItemFrames(dispatcher));
         }
         frames.begin(System.nanoTime());
     }
@@ -83,7 +136,12 @@ public final class KeptModels {
     }
 
     public static ImmutableList<Entity> framesLeft(ChunkPos chunk, ImmutableList<Entity> all, Frustum frustum) {
-        if (all.isEmpty() || !usable()) {
+        if (frames == null) {
+            return all;
+        }
+        frames.deselect();
+        // LambDynamicLights can raise the block light of a stationary frame, even in a schematic.
+        if (all.isEmpty() || !usable() || (DYNAMIC_LIGHTS && Configs.Visuals.RENDER_FAKE_LIGHTING_LEVEL.getIntegerValue() < 15)) {
             return all;
         }
         return orElse(all, () -> {
@@ -98,6 +156,13 @@ public final class KeptModels {
             return frames.select(chunk, key(content), all, entity -> inLayers(BlockPos.containing(entity.position())),
                     frustum, capture(), System.nanoTime());
         });
+    }
+
+    public static ItemFrameRenderState frameState(Entity entity, float partialTick) {
+        if (broken || frames == null || frames.selected() == null) {
+            return null;
+        }
+        return frames.selected().state(entity, partialTick);
     }
 
     public static void drawContainers(PoseStack pose, SubmitNodeCollector out, Vec3 camera) {
@@ -123,7 +188,7 @@ public final class KeptModels {
         capture = null;
     }
 
-    private static void draw(KeptColumns<?> columns, PoseStack pose, SubmitNodeCollector out, Vec3 camera) {
+    private static void draw(KeptColumns<?, ?> columns, PoseStack pose, SubmitNodeCollector out, Vec3 camera) {
         if (columns == null) {
             return;
         }
@@ -143,14 +208,14 @@ public final class KeptModels {
     private static <L> L orElse(L fallback, Supplier<? extends L> work) {
         try {
             return work.get();
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | LinkageError e) {
             stopUsing(e);
             return fallback;
         }
     }
 
     /** The kept models may still be in use by the current frame, so they are only freed when the next one starts. */
-    static void stopUsing(RuntimeException cause) {
+    static void stopUsing(Throwable cause) {
         if (!broken) {
             broken = true;
             Swiftmatica.LOGGER.error("Keeping models failed; chests and item frames are drawn the normal way until the game restarts", cause);

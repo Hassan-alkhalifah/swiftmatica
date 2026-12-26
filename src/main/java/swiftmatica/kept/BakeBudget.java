@@ -5,6 +5,7 @@ final class BakeBudget {
 
     private final long limitNanos;
     private long spentNanos;
+    private long startedAt;
 
     BakeBudget(long limitNanos) {
         this.limitNanos = limitNanos;
@@ -18,7 +19,15 @@ final class BakeBudget {
         return spentNanos < limitNanos;
     }
 
-    void spent(long nanos) {
-        spentNanos += nanos;
+    void start(long now) {
+        startedAt = now;
+    }
+
+    boolean mayGoOn(long now) {
+        return spentNanos + now - startedAt < limitNanos;
+    }
+
+    void stop(long now) {
+        spentNanos += now - startedAt;
     }
 }

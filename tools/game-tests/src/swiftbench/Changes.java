@@ -92,7 +92,20 @@ final class Changes {
             }
             case "light" -> Configs.Visuals.RENDER_FAKE_LIGHTING_LEVEL.setIntegerValue(5);
             case "reload" -> mc.reloadResourcePacks();
+            case "shadersOn" -> shaders(true);
+            case "shadersOff" -> shaders(false);
             default -> {}
+        }
+    }
+
+    /** Needs Iris and SHADER. */
+    private static void shaders(boolean on) {
+        try {
+            Class<?> api = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
+            Object config = api.getMethod("getConfig").invoke(api.getMethod("getInstance").invoke(null));
+            Class.forName("net.irisshaders.iris.api.v0.IrisApiConfig").getMethod("setShadersEnabledAndApply", boolean.class).invoke(config, on);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
         }
     }
 

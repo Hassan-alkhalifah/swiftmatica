@@ -6,7 +6,7 @@ import java.util.Properties;
 
 /** Immutable mod settings. Parsing is pure so it can be tested without Minecraft. */
 public record FastLoadConfig(boolean upgradeOldSchematics, boolean keepBackups, int scanIntervalSeconds, int renderBudgetMs,
-        boolean optimizeDrawing, boolean keepModels, boolean backgroundMeshing) {
+        boolean optimizeDrawing, boolean keepModels, boolean backgroundMeshing, boolean backgroundLoading) {
 
     public static final String KEY_UPGRADE = "upgradeOldSchematics";
     public static final String KEY_BACKUPS = "keepBackups";
@@ -15,13 +15,14 @@ public record FastLoadConfig(boolean upgradeOldSchematics, boolean keepBackups, 
     public static final String KEY_OPTIMIZE_DRAWING = "optimizeDrawing";
     public static final String KEY_KEEP_MODELS = "keepModels";
     public static final String KEY_BACKGROUND_MESHING = "backgroundMeshing";
+    public static final String KEY_BACKGROUND_LOADING = "backgroundLoading";
 
     public static final int MIN_SCAN_INTERVAL_SECONDS = 1;
     public static final int MAX_SCAN_INTERVAL_SECONDS = 3600;
     public static final int MIN_RENDER_BUDGET_MS = 0;
     public static final int MAX_RENDER_BUDGET_MS = 50;
 
-    public static final FastLoadConfig DEFAULTS = new FastLoadConfig(true, true, 5, 4, true, true, true);
+    public static final FastLoadConfig DEFAULTS = new FastLoadConfig(true, true, 5, 4, true, true, true, true);
 
     public FastLoadConfig {
         if (scanIntervalSeconds < MIN_SCAN_INTERVAL_SECONDS || scanIntervalSeconds > MAX_SCAN_INTERVAL_SECONDS) {
@@ -55,7 +56,8 @@ public record FastLoadConfig(boolean upgradeOldSchematics, boolean keepBackups, 
         boolean optimize = readBoolean(props, KEY_OPTIMIZE_DRAWING, DEFAULTS.optimizeDrawing, warnings);
         boolean keep = readBoolean(props, KEY_KEEP_MODELS, DEFAULTS.keepModels, warnings);
         boolean background = readBoolean(props, KEY_BACKGROUND_MESHING, DEFAULTS.backgroundMeshing, warnings);
-        return new ParseResult(new FastLoadConfig(upgrade, backups, interval, budget, optimize, keep, background), warnings);
+        boolean loading = readBoolean(props, KEY_BACKGROUND_LOADING, DEFAULTS.backgroundLoading, warnings);
+        return new ParseResult(new FastLoadConfig(upgrade, backups, interval, budget, optimize, keep, background, loading), warnings);
     }
 
     public Properties toProperties() {
@@ -67,6 +69,7 @@ public record FastLoadConfig(boolean upgradeOldSchematics, boolean keepBackups, 
         props.setProperty(KEY_OPTIMIZE_DRAWING, Boolean.toString(optimizeDrawing));
         props.setProperty(KEY_KEEP_MODELS, Boolean.toString(keepModels));
         props.setProperty(KEY_BACKGROUND_MESHING, Boolean.toString(backgroundMeshing));
+        props.setProperty(KEY_BACKGROUND_LOADING, Boolean.toString(backgroundLoading));
         return props;
     }
 

@@ -4,21 +4,22 @@ A small Fabric mod that makes [Litematica](https://github.com/sakura-ryoko/litem
 It is an add-on: you still need Litematica, and the server does not need anything.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/speed-dark.svg">
-  <img alt="Facing the storage: Litematica alone 52 FPS, version 1.0 72 FPS, version 2.0 231 FPS. Longest frame: 2,979 ms, 150 ms and 86 ms." src="docs/images/speed-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/speed-2.2-dark.svg">
+  <img alt="Facing the storage: Litematica alone 53 FPS, version 2.1 183 FPS, version 2.2 457 FPS. Longest frame: 3,404 ms, 67 ms and 69 ms." src="docs/images/speed-2.2-light.svg">
 </picture>
 
-Measured with one storage build (387,232 blocks, 4,482 chests, 746 item frames) on one PC in a small window, on Minecraft 26.3. On
-26.4.1 the same view went from 57 to about 207 FPS. The [study](docs/STUDY.md) has all numbers, the differences between the versions,
-the picture checks and the limits.
+Measured with one storage build (387,232 blocks, 4,482 chests, 746 item frames) on one PC at 1920 × 1080, on Minecraft 26.4.1 with 41
+other mods. The [study](docs/STUDY.md) has all numbers, the differences between the versions, the picture checks and the limits.
 
 ## What it does
 
-- **No freeze when loading.** Builds from an older game version are converted once in the background, not at every load. The
-  original is kept as a backup.
+- **No freeze when loading.** After a click on Load the file is read in the background while you keep playing. Builds from an older
+  game version are converted once, not at every load. The original is kept as a backup.
 - **Smooth loading.** The picture of the build is made on background threads while you play.
 - **More FPS near storage.** Chests, shulker boxes, decorated pots and item frames are built once and kept on the graphics card.
   Litematica builds them again for every frame.
+- **A lighter overlay.** Lines and coloured faces next to each other are joined, and all parts of the build are drawn in one go. On 26.4.1
+  this also repairs two drawing faults: dashed-looking outlines and missing strips of colour.
 - **No freeze when you show the overlay again** (26.4 only). While the overlay is hidden, Litematica 0.30.2 collects old draw
   orders and works through all of them when you show it again. Swiftmatica clears them.
 
@@ -28,8 +29,8 @@ the picture checks and the limits.
 
    | Minecraft | File | Litematica | MaLiLib |
    |---|---|---|---|
-   | 26.4.1 (26.4 is allowed, but not tested) | `swiftmatica-2.1.1+mc26.4.1.jar` | 0.30.2 or a newer 0.30 | 0.31.1 or a newer 0.31 |
-   | 26.3 | `swiftmatica-2.1.1+mc26.3.jar` | 0.29.1 or a newer 0.29 | 0.30.2 or a newer 0.30 |
+   | 26.4.1 (26.4 is allowed, but not tested) | `swiftmatica-2.2.0+mc26.4.1.jar` | 0.30.2 or a newer 0.30 | 0.31.1 or a newer 0.31 |
+   | 26.3 | `swiftmatica-2.2.0+mc26.3.jar` | 0.29.1 or a newer 0.29 | 0.30.2 or a newer 0.30 |
 
 2. Download it from [Releases](https://github.com/Hassan-alkhalifah/swiftmatica/releases) and put it into your `mods` folder.
 3. If your builds come from an older game version, wait about 15 seconds on the title screen after the first start.
@@ -49,13 +50,14 @@ changes parts of Litematica that can be different there.
   and redstone.
 - **Builds from before Minecraft 1.20** are not converted with Litematica 0.29.1, because it changes some of their blocks wrongly. Use
   0.29.2 for them.
-- **Multiplayer:** the 26.3 version was tried for one hour on a test server on one PC, with a full set of mods: no errors from it, and the FPS did not
-  fall. It was not tried with many players yet. If something looks wrong, please open an issue.
+- **Litematica 0.29.1** draws its outlines in another way, so there the lines and faces of the overlay are not joined.
+- **Multiplayer:** on 26.3, version 2.1.1 was tried for one hour and 2.2.0 for 16 minutes on a test server on one PC, with a full set of mods: no
+  errors from it, and the FPS did not fall. It was not tried with many players yet. If something looks wrong, please open an issue.
 
 ## Settings
 
-`config/swiftmatica.properties` is created on the first start and explains every setting. The two big parts have an off switch each:
-`backgroundMeshing=false` and `keepModels=false`. Restart the game after a change.
+`config/swiftmatica.properties` is created on the first start and explains every setting. Each part has an off switch: `optimizeDrawing`,
+`keepModels`, `backgroundMeshing` and `backgroundLoading`. Restart the game after a change.
 
 ## Remove it
 
@@ -78,6 +80,11 @@ This compiles the mod, runs the unit tests and writes the jar to `build/libs`.
 
 ## Versions
 
+- **2.2.0** Much faster near big builds: 457 instead of 183 FPS in the test above.
+  - The file is read in the background after a click on Load, also when it was not converted yet.
+  - The outlines and coloured faces of the overlay are joined, and all parts of a build are drawn in one go.
+  - More kinds of item frames are kept, and the first seconds after loading are smoother.
+  - Fixed: outlines looked dashed on 26.4.1, and strips of the overlay colour could be missing. Both come from Litematica.
 - **2.1.1** Works with Litematica 0.29.1 and MaLiLib 0.30.2 too, the versions for 26.3 on CurseForge. Builds with a bed from
   Minecraft 26.1 or older are now converted; before, the bed stopped it and they froze the game at every load.
 - **2.1.0** Minecraft 26.4.1, and three fixes for the conversion of old builds:

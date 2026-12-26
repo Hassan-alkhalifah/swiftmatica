@@ -5,10 +5,9 @@ package fi.dy.masa.litematica.render.schematic;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import fi.dy.masa.litematica.render.RenderUtils;
 import fi.dy.masa.malilib.util.data.Color4f;
-import java.util.List;
-import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import swiftmatica.mesh.OutlineMerger;
 
 /** For Litematica 0.29.1. It passes a width of 1 here and ignores the width settings. 0.29.2 still has the methods, but unused. */
 @SuppressWarnings({"deprecation", "removal"})
@@ -31,12 +30,10 @@ final class ThinOutlines implements OutlineStyle {
     }
 
     @Override
-    public void quads(BlockPos pos, List<BakedQuad> quads, Color4f color, float width, BufferBuilder buffer) {
-        RenderUtils.renderDebugModelQuadOutlines(pos, buffer, color, width, quads);
-    }
-
-    @Override
-    public void box(BlockPos pos, Color4f color, float width, BufferBuilder buffer) {
-        RenderUtils.drawBlockBoundingBoxOutlinesBatchedDebugLines(pos, color, 0, width, buffer);
+    public OutlineMerger.Sink lines(BufferBuilder buffer) {
+        return (x, y, z, u, v, w, argb, width, nx, ny, nz) -> {
+            buffer.addVertex(x, y, z).setColor(argb).setLineWidth(width);
+            buffer.addVertex(u, v, w).setColor(argb).setLineWidth(width);
+        };
     }
 }

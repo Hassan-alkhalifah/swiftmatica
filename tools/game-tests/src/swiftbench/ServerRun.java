@@ -338,7 +338,7 @@ final class ServerRun {
             f.setAccessible(true);
             if (alone) {
                 normalConfig = f.get(null);
-                f.set(null, new swiftmatica.FastLoadConfig(true, true, 5, 4, false, false, false));
+                f.set(null, new swiftmatica.FastLoadConfig(true, true, 5, 4, false, false, false, false));
             } else {
                 f.set(null, normalConfig);
             }

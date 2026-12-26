@@ -12,14 +12,17 @@ import net.minecraft.world.level.entity.EntityAccess;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import swiftmatica.Swiftmatica;
+import swiftmatica.kept.ChunkContents;
 
 /**
  * Litematica finds a chunk's entities by checking every entity of the schematic, for every visible chunk, every frame.
- * The chunk already has its own list of ids, so this looks those up directly.
+ * The chunk already has its own list of ids, so this looks those up directly, and only again after a change.
  */
 @Mixin(value = SchematicEntityLookup.class, remap = false)
 abstract class SchematicEntityLookupMixin<T extends EntityAccess> {
@@ -31,6 +34,9 @@ abstract class SchematicEntityLookupMixin<T extends EntityAccess> {
     @Shadow
     public abstract T get(UUID uuid);
 
+    @Unique
+    private final ChunkContents<T> swiftmatica$found = new ChunkContents<>();
+
     @Inject(method = "getAllByChunk", at = @At("HEAD"), cancellable = true)
     private void swiftmatica$lookUpDirectly(ChunkPos pos, CallbackInfoReturnable<Iterable<T>> cir) {
         if (!Swiftmatica.config().optimizeDrawing()) {
@@ -41,13 +47,25 @@ abstract class SchematicEntityLookupMixin<T extends EntityAccess> {
             cir.setReturnValue(Collections.emptyList());
             return;
         }
-        List<T> found = new ArrayList<>(ids.size());
-        for (UUID id : ids) {
-            T entity = get(id);
-            if (entity != null) {
-                found.add(entity);
+        cir.setReturnValue(swiftmatica$found.get(pos.pack(), () -> {
+            List<T> found = new ArrayList<>(ids.size());
+            for (UUID id : ids) {
+                T entity = get(id);
+                if (entity != null) {
+                    found.add(entity);
+                }
             }
-        }
-        cir.setReturnValue(Collections.unmodifiableList(found));
+            return found;
+        }));
+    }
+
+    @Inject(method = {"put", "reset"}, at = {@At("HEAD"), @At("RETURN")})
+    private void swiftmatica$forget(CallbackInfo ci) {
+        swiftmatica$found.changed();
+    }
+
+    @Inject(method = {"remove", "removeByChunk"}, at = {@At("HEAD"), @At("RETURN")})
+    private void swiftmatica$forgetRemoved(CallbackInfoReturnable<?> cir) {
+        swiftmatica$found.changed();
     }
 }

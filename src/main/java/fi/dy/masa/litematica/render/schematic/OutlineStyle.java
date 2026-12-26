@@ -5,10 +5,9 @@ package fi.dy.masa.litematica.render.schematic;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import fi.dy.masa.malilib.util.data.Color4f;
 import java.util.Arrays;
-import java.util.List;
-import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import swiftmatica.mesh.OutlineMerger;
 
 /** Litematica 0.29.2 replaced the thin overlay outlines by lines with a width. This draws whichever kind the installed one expects. */
 interface OutlineStyle {
@@ -22,7 +21,5 @@ interface OutlineStyle {
 
     void edge(BlockPos pos, Direction.Axis axis, int corner, Color4f color, float width, BufferBuilder buffer);
 
-    void quads(BlockPos pos, List<BakedQuad> quads, Color4f color, float width, BufferBuilder buffer);
-
-    void box(BlockPos pos, Color4f color, float width, BufferBuilder buffer);
+    OutlineMerger.Sink lines(BufferBuilder buffer);
 }

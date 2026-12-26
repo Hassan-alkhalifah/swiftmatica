@@ -46,7 +46,7 @@ final class AbCheck {
         try {
             Field f = Class.forName("swiftmatica.Swiftmatica").getDeclaredField("config");
             f.setAccessible(true);
-            f.set(null, new FastLoadConfig(true, true, 5, 4, optimized, false, false));
+            f.set(null, new FastLoadConfig(true, true, 5, 4, optimized, false, false, false));
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }

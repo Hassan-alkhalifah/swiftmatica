@@ -13,12 +13,21 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.core.Direction;
+import swiftmatica.draw.OnePassDrawing;
 
 record MeshOptions(Direction.Axis axis, int min, int max, boolean translucent, boolean inner,
         boolean resort, boolean collide, boolean fluids, boolean modernAO, int fakeLight,
         boolean ignoreFluids, boolean ignoreAge, boolean different, List<String> ignored,
         boolean cull, boolean sides, boolean outlines, boolean reduced, boolean modelSides,
-        boolean modelOutline, float width, Map<OverlayType, Color4f> colors) {
+        boolean modelOutline, float width, Map<OverlayType, Color4f> colors, boolean mergeOutlines) {
+
+    /**
+     * Where corners of small faces touch the edge of a joined one, rounding can leave a pixel with a layer too few or too many.
+     * That is only invisible under an outline, so every edge of every face needs one that is at least a pixel wide.
+     */
+    boolean mergeFaces() {
+        return mergeOutlines && outlines && width >= 1 && !reduced && (modelSides || !modelOutline);
+    }
 
     static MeshOptions capture() {
         LayerRange range = DataManager.getRenderLayerRange();
@@ -44,6 +53,7 @@ record MeshOptions(Direction.Axis axis, int min, int max, boolean translucent, b
                 Visuals.ENABLE_SCHEMATIC_OVERLAY_CULLING.getBooleanValue(), Visuals.SCHEMATIC_OVERLAY_ENABLE_SIDES.getBooleanValue(),
                 Visuals.SCHEMATIC_OVERLAY_ENABLE_OUTLINES.getBooleanValue(), Visuals.OVERLAY_REDUCED_INNER_SIDES.getBooleanValue(),
                 Visuals.SCHEMATIC_OVERLAY_MODEL_SIDES.getBooleanValue(), Visuals.SCHEMATIC_OVERLAY_MODEL_OUTLINE.getBooleanValue(),
-                OutlineStyle.INSTALLED.width(through), Map.copyOf(colors));
+                OutlineStyle.INSTALLED.width(through), Map.copyOf(colors),
+                OnePassDrawing.canJoin());
     }
 }

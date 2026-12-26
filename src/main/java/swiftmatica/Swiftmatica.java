@@ -8,6 +8,7 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import swiftmatica.draw.WarmUp;
 import swiftmatica.kept.KeptModels;
 
 public final class Swiftmatica implements ClientModInitializer {
@@ -29,10 +30,13 @@ public final class Swiftmatica implements ClientModInitializer {
         Path configDir = FabricLoader.getInstance().getConfigDir();
         config = FastLoadConfigFile.loadOrCreate(configDir.resolve(MOD_ID + ".properties"), LOGGER);
         LOGGER.info("Settings: upgradeOldSchematics={}, keepBackups={}, scanIntervalSeconds={}, renderBudgetMs={}, optimizeDrawing={}, keepModels={}, "
-                        + "backgroundMeshing={}",
+                        + "backgroundMeshing={}, backgroundLoading={}",
                 config.upgradeOldSchematics(), config.keepBackups(), config.scanIntervalSeconds(), config.renderBudgetMs(),
-                config.optimizeDrawing(), config.keepModels(), config.backgroundMeshing());
+                config.optimizeDrawing(), config.keepModels(), config.backgroundMeshing(),
+                config.backgroundLoading());
         KeptModels.register();
+        WarmUp.register();
+        BackgroundLoad.register();
         // Litematica reads its own config during game start-up, so the schematics folder is only known afterwards.
         ClientLifecycleEvents.CLIENT_STARTED.register(client -> startUpgrader(configDir.resolve(MOD_ID)));
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> stopUpgrader());
@@ -44,7 +48,7 @@ public final class Swiftmatica implements ClientModInitializer {
             return;
         }
         upgrader = new SchematicUpgrader(config, stateDir, LOGGER, () -> Minecraft.getInstance().level != null);
-        upgraderThread = new UpgraderThread(upgrader);
+        upgraderThread = new UpgraderThread(upgrader, "Swiftmatica-Upgrader", Thread.MIN_PRIORITY, false);
         upgraderThread.start();
     }
 

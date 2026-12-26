@@ -11,16 +11,24 @@ import fi.dy.masa.malilib.util.data.Color4f;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.SingleThreadedRandomSource;
+import swiftmatica.mesh.FaceMerger;
+import swiftmatica.mesh.OutlineMerger;
 
 /** Mirrors the VBO overlay branches without consulting live config, hotkeys, or renderer caches. */
 final class OverlayBuilder {
     private static final Direction[] FACES = Direction.values();
+    /** The corners of a whole block, turned the way Litematica turns them. */
+    private static final float[][] BLOCK_SIDES = {
+        {1, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0}, {0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1, 0},
+        {1, 0, 0, 0, 0, 0, 0, 1, 0, 1, 1, 0}, {0, 0, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1},
+        {0, 0, 0, 0, 0, 1, 0, 1, 1, 0, 1, 0}, {1, 0, 1, 1, 0, 0, 1, 1, 0, 1, 1, 1}};
     private final ColumnInput input;
     private final MeshOptions options;
     private final ColumnMesh output;
@@ -28,6 +36,9 @@ final class OverlayBuilder {
     private final List<BlockStateModelPart> parts = new ArrayList<>();
     private final BlockPos.MutableBlockPos relative = new BlockPos.MutableBlockPos();
     private final BlockPos.MutableBlockPos neighbor = new BlockPos.MutableBlockPos();
+    private final float[] corners = new float[12];
+    private OutlineMerger lines;
+    private FaceMerger faces;
 
     OverlayBuilder(ColumnInput input, ColumnMesh output) {
         this.input = input;
@@ -81,6 +92,10 @@ final class OverlayBuilder {
     }
 
     private void sides(BlockPos pos, BlockState state, OverlayType type, Color4f color, boolean model) {
+        if (options.mergeFaces()) {
+            mergedSides(state, color.intValue, model);
+            return;
+        }
         BufferBuilder buffer = output.overlay(OverlayRenderType.QUAD);
         if (options.reduced() && hasParts(state)) {
             if (!reducedSides(pos, state, type, color, model, buffer)) return;
@@ -89,6 +104,40 @@ final class OverlayBuilder {
             return;
         }
         RenderUtils.drawBlockBoxBatchedQuads(relative, color, 0, buffer);
+    }
+
+    private void mergedSides(BlockState state, int color, boolean model) {
+        if (faces == null) {
+            var buffer = output.overlay(OverlayRenderType.QUAD);
+            faces = new FaceMerger((x, y, z, argb) -> buffer.addVertex(x, y, z).setColor(argb));
+        }
+        if (model && hasParts(state)) {
+            for (var part : parts) {
+                for (var side : FACES) modelFaces(part.getQuads(side), color);
+                modelFaces(part.getQuads(null), color);
+            }
+        } else {
+            for (float[] side : BLOCK_SIDES) {
+                for (int i = 0; i < 12; i++) corners[i] = side[i] + offset(i % 3);
+                faces.face(corners, color);
+            }
+        }
+    }
+
+    private void modelFaces(List<BakedQuad> quads, int color) {
+        for (var quad : quads) {
+            for (int i = 0; i < 4; i++) {
+                var corner = quad.position(i);
+                corners[3 * i] = relative.getX() + corner.x();
+                corners[3 * i + 1] = relative.getY() + corner.y();
+                corners[3 * i + 2] = relative.getZ() + corner.z();
+            }
+            faces.face(corners, color);
+        }
+    }
+
+    private int offset(int axis) {
+        return axis == 0 ? relative.getX() : axis == 1 ? relative.getY() : relative.getZ();
     }
 
     private boolean reducedSides(BlockPos pos, BlockState state, OverlayType type, Color4f color,
@@ -112,9 +161,9 @@ final class OverlayBuilder {
     }
 
     private void outlines(BlockPos pos, BlockState state, Color4f color, boolean model) {
-        OutlineStyle style = OutlineStyle.INSTALLED;
-        BufferBuilder buffer = output.overlay(style.type());
         if (options.reduced() && !model) {
+            OutlineStyle style = OutlineStyle.INSTALLED;
+            BufferBuilder buffer = output.overlay(style.type());
             for (var axis : PositionUtils.AXES_ALL) {
                 for (int corner = 0; corner < 4; corner++) {
                     if (ownsEdge(pos, PositionUtils.getEdgeNeighborOffsets(axis, corner))) {
@@ -124,17 +173,39 @@ final class OverlayBuilder {
             }
             return;
         }
-        Color4f opaque = color.withAlpha(1);
+        if (lines == null) lines = createMerger();
+        int opaque = color.intValue | 0xff000000;
         if (model && (!options.reduced() || !state.canOcclude()) && hasParts(state)) {
             for (var part : parts) {
-                for (var side : FACES) {
-                    style.quads(relative, part.getQuads(side), opaque, options.width(), buffer);
-                }
-                style.quads(relative, part.getQuads(null), opaque, options.width(), buffer);
+                for (var side : FACES) modelOutlines(part.getQuads(side), opaque);
+                modelOutlines(part.getQuads(null), opaque);
             }
         } else {
-            style.box(relative, opaque, options.width(), buffer);
+            lines.box(relative.getX(), relative.getY(), relative.getZ(), opaque, options.width());
         }
+    }
+
+    private OutlineMerger createMerger() {
+        OutlineStyle style = OutlineStyle.INSTALLED;
+        return new OutlineMerger(options.reduced() || !options.mergeOutlines(), style.lines(output.overlay(style.type())));
+    }
+
+    private void modelOutlines(List<BakedQuad> quads, int color) {
+        for (var quad : quads) {
+            var first = quad.position(0);
+            var start = first;
+            for (int i = 1; i <= 4; i++) {
+                var end = i == 4 ? first : quad.position(i);
+                lines.modelEdge(relative.getX(), relative.getY(), relative.getZ(),
+                        start.x(), start.y(), start.z(), end.x(), end.y(), end.z(), color, options.width());
+                start = end;
+            }
+        }
+    }
+
+    void finish() {
+        if (lines != null) lines.finish();
+        if (faces != null) faces.finish();
     }
 
     private boolean ownsEdge(BlockPos pos, Vec3i[] offsets) {

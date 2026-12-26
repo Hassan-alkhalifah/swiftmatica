@@ -6,7 +6,9 @@ from typing import NamedTuple
 
 DOCS = Path(__file__).resolve().parent
 VERSIONS = ("Litematica alone", "1.0", "2.0")
-LABELS = {"Litematica alone": "Litematica alone", "1.0": "With version 1.0", "2.0": "With version 2.0"}
+NEWEST = ("Litematica alone", "2.1", "2.2")
+LABELS = {"Litematica alone": "Litematica alone", "1.0": "With version 1.0", "2.0": "With version 2.0", "2.1": "With version 2.1",
+          "2.2": "With version 2.2"}
 FONT = "system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif"
 
 
@@ -19,8 +21,10 @@ class Theme(NamedTuple):
 
 
 THEMES = {
-    "light": Theme("#ffffff", "#191919", "#666666", "#e4e4e4", {"2.0": "#257de0", "1.0": "#f47230", "Litematica alone": "#00b894"}),
-    "dark": Theme("#191919", "#efefef", "#9c9c9c", "#383838", {"2.0": "#338ced", "1.0": "#e76624", "Litematica alone": "#00a888"}),
+    "light": Theme("#ffffff", "#191919", "#666666", "#e4e4e4", {"2.0": "#257de0", "1.0": "#f47230", "Litematica alone": "#00b894",
+                                                                         "2.1": "#f2a600", "2.2": "#257de0"}),
+    "dark": Theme("#191919", "#efefef", "#9c9c9c", "#383838", {"2.0": "#338ced", "1.0": "#e76624", "Litematica alone": "#00a888",
+                                                                        "2.1": "#d28e05", "2.2": "#338ced"}),
 }
 
 
@@ -46,11 +50,12 @@ def bar(x: float, y: float, width: float, height: float, color: str) -> str:
             f'h-{width - r:.1f}z" fill="{color}"/>')
 
 
-def panel(top: int, title: str, note: str, column: str, limit: int, unit: str, theme: Theme) -> list[str]:
+def panel(top: int, title: str, note: str, column: str, limit: int, unit: str, theme: Theme, data: str = "speed.csv",
+          versions: tuple[str, ...] = VERSIONS) -> list[str]:
     left, plot = 160, 460
     out = [text(24, top, title, theme.text, 15, weight=600), text(24, top + 18, note, theme.muted, 12)]
-    for i, version in enumerate(VERSIONS):
-        value = median(float(r[column]) for r in rows("speed.csv") if r["version"] == version)
+    for i, version in enumerate(versions):
+        value = median(float(r[column]) for r in rows(data) if r["version"] == version)
         y = top + 34 + i * 30
         width = plot * value / limit
         out += [text(left - 12, y + 15, LABELS[version], theme.text, 13, "end"), bar(left, y, width, 20, theme.colors[version]),
@@ -63,6 +68,13 @@ def speed_chart(theme: Theme) -> str:
     body = panel(34, "Frames per second facing the storage", "Higher is better", "fps_facing_storage", 260, "FPS", theme)
     body += panel(184, "Longest frame after loading the build", "Lower is better", "longest_frame_ms", 3500, "ms", theme)
     return svg(720, 320, "Frames per second and longest frame for Litematica alone, version 1.0 and version 2.0", theme, body)
+
+
+def newest_chart(theme: Theme) -> str:
+    source = {"data": "speed-2.2.csv", "versions": NEWEST}
+    body = panel(34, "Frames per second facing the storage", "Higher is better", "fps_facing_storage", 520, "FPS", theme, **source)
+    body += panel(184, "Longest frame after loading the build", "Lower is better", "longest_frame_ms", 4500, "ms", theme, **source)
+    return svg(720, 320, "Frames per second and longest frame for Litematica alone, version 2.1 and version 2.2", theme, body)
 
 
 def seconds_chart(theme: Theme) -> str:
@@ -105,6 +117,7 @@ def seconds_chart(theme: Theme) -> str:
 def main() -> None:
     for name, theme in THEMES.items():
         (DOCS / "images" / f"speed-{name}.svg").write_text(speed_chart(theme), encoding="utf-8", newline="\n")
+        (DOCS / "images" / f"speed-2.2-{name}.svg").write_text(newest_chart(theme), encoding="utf-8", newline="\n")
         (DOCS / "images" / f"seconds-{name}.svg").write_text(seconds_chart(theme), encoding="utf-8", newline="\n")
 
 
